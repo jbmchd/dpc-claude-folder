@@ -53,12 +53,13 @@ O cron do container roda `schedule:run` a cada minuto (`docker-compose/cron/sche
 |---|---|---|---|
 | `dfe:ingerir` | 15 min | 30 | folgado de propósito: a NT 2014.002 obriga esperar 1h após um `cStat 137`, e o controle é por fluxo via `dta_liberado_em`. A maioria das execuções só confirma que ninguém está liberado e encerra |
 | `dfe:manifestar --evento=210210 --auto --confirmar` | minutos `7,37` de cada hora | 30 | Ciência, desde 24/09/2026. Minuto deliberadamente fora de `:00/:15/:30/:45` (a agenda do `dfe:ingerir`) — os dois falam com a mesma SEFAZ, pelo mesmo certificado por empresa |
-| `dfe:manifestar --evento=210200 --auto --confirmar` | minuto `22` de cada hora | 60 | Confirmação, desde 24/09/2026. TTL maior porque o gatilho (`num_estado_erp_max >= 3`) tende a produzir lotes maiores logo depois do `dfe:conciliar` rodar |
+| `dfe:manifestar --evento=210200 --auto --confirmar` | minuto `22` de cada hora | 60 | Confirmação, desde 24/09/2026. TTL maior porque o gatilho (`num_estado_erp_max >= 3`) tende a produzir lotes maiores logo depois do `dfe:conciliar` rodar. Na automática, desde 18/11/2026, a nota também precisa estar escriturada **agora** (`num_estado_erp = 3`) |
 | `dfe:manifestar --fila --confirmar` | minutos `4,14,24,34,44,54` (a cada 10 min) | 30 | **Fila de manifestação em massa**, desde 07/10/2026. Sem pedido nenhum não faz nada. Roda 24h (sem a janela noturna do `--auto`). Minutos fora de `:00/:15/:30/:45`, `:07/:37` e `:22` |
 | `dfe:replicar --agendado --confirmar` | minutos `1,6,11,…,56` (a cada 5 min) | 30 | **Replicação homolog → produção**, desde 07/10/2026. Sai sozinho enquanto `dfe_replicacao_prd` na homolog não for `S` (nasce `N`). Não fala com a SEFAZ. Ver [`dfe:replicar`](#dfereplicar) |
 | `dfe:replicar --reconciliar --agendado --confirmar` | `03:00` | 120 | conferência completa por baldes: pega o que o ciclo não pega (linha apagada na origem, filho trocado sem o pai mudar) |
 | `dfe:normalizar` | 10 min | 20 | mais frequente que a ingestão, para a fila de brutos não acumular |
 | `dfe:conciliar` | 30 min | 30 | mais frequente que o fato que observa — a nota chega da SEFAZ na emissão e é lançada no ERP dias depois |
+| `dfe:conciliar --regressao` | `05:48`, 1×/dia | 120 | **Reconferência das escrituradas** (18/11/2026): pega a nota que o ERP desfez depois de escriturada. Minuto 48 porque nenhum outro `dfe:*` roda nele, e 05:48 vem antes da primeira Confirmação automática do dia (06:22). **Nasce desligada** (`dfe_conciliar_dias_regressao = 0`). Ver [a seção](#reconferência-das-escrituradas---regressao-18112026) |
 
 `dfe:manifestar` **agendado não é `dfe:manifestar` ativo**: as duas linhas acima
 rodam, chegam em `candidatas()` e saem sem enviar nada enquanto a tranca por
@@ -119,9 +120,11 @@ Isso é o comportamento correto — retentar em loop um documento que falha por 
 
 ### E hoje, está ligado?
 
-**Não, e são duas travas que se sustentam:** os jobs do DFe desligados (`DFE_SCHEDULE=0`, ou `RUN_SCHEDULE=0`) **e** todos os fluxos pausados.
+**Em produção, sim** (atualizado em 24/11/2026; 🟡 fonte: comentário do `ApiNFE/app/Console/Kernel.php`, que registra `RUN_SCHEDULE=1` e `DFE_SCHEDULE=1` como "único motor, desde 27/10/2026" — o `.env` de produção não foi lido): o motor roda sozinho. O que ainda **não** é automático é o ato fiscal, que fica nas trancas por empresa (ver [`dfe:manifestar`](#dfemanifestar)). A **alpha** teve o motor encerrado em 27/10/2026 (`RUN_SCHEDULE=1`, `DFE_SCHEDULE=0`).
 
-Ligar o agendador sem antes ter a janela de corte da Qive faria os CNPJs dela serem consultados a cada 15 min — dois consumidores na mesma sequência de NSU é causa documentada de `656` (NT 2014.002 item 3.11.4.1), que bloqueia **aquele CNPJ** por 1 hora.
+> 🔴 *Texto anterior (superado):* "Não, e são duas travas que se sustentam: os jobs do DFe desligados (`DFE_SCHEDULE=0`) e todos os fluxos pausados."
+
+O risco que justificava as travas continua valendo para quem ligar o agendador em outro ambiente sem a janela de corte da Qive: os CNPJs dela seriam consultados a cada 15 min — dois consumidores na mesma sequência de NSU é causa documentada de `656` (NT 2014.002 item 3.11.4.1), que bloqueia **aquele CNPJ** por 1 hora.
 
 ### Configuração
 
@@ -132,7 +135,7 @@ São dois lugares, e a divisão é proposital.
 | Variável | Default | O que é |
 |---|---|---|
 | `RUN_SCHEDULE` | `0` | interruptor geral do agendador: com 0, **nada** dispara. Com 1 roda o tick e a averbação Senig |
-| `DFE_SCHEDULE` | `0` (ausente = 0) | **só os jobs `dfe:*`** (captura, normalização, conciliação, manifestação, replicação). Exige `RUN_SCHEDULE=1` também. **Alpha: 1. Produção: 0 até o motor subir lá** (desde 14/10/2026) |
+| `DFE_SCHEDULE` | `0` (ausente = 0) | **só os jobs `dfe:*`** (captura, normalização, conciliação, manifestação, replicação). Exige `RUN_SCHEDULE=1` também. **Produção: 1** (único motor, desde 27/10/2026, conforme o `Kernel.php`). **Alpha: 0** (motor encerrado em 27/10/2026; antes era 1) |
 | `TIPO_AMBIENTE` | — | `1` produção · `2` homologação |
 
 **Em `POSEIDON.DPC_PARAMETRO`** ficam os parâmetros operacionais:
@@ -286,6 +289,32 @@ Grava `status_recebimento`, `seq_nf_erp`, `dta_entrada_erp` e `dta_conciliacao` 
 
 Só vale para **NF-e**. CT-e não entra em `mlf_notafiscal`, e NFS-e recebida não é registrada no ERP de forma alguma — para nota de serviço, `dpc_dfe_nfse` **é** o registro.
 
+### Reconferência das escrituradas (`--regressao`, 18/11/2026)
+
+**Por que existe.** A nota escriturada saía do fluxo normal e nunca era reconsultada. Se o ERP a **desintegrasse** depois (voltou à digitação ou sumiu), ela seguia com "Lançamento no ERP" preenchido na tela (caso real: NF 1/61617). O `--regressao` reconsulta, 1×/dia, as escrituradas dos últimos N dias.
+
+| Opção | Para quê |
+|---|---|
+| `--regressao` | só a reconferência das já escrituradas; sem emitentes e sem a fila normal |
+| `--dias=N` | janela em dias sobre `dta_lancamento_erp` (default: parâmetro `dfe_conciliar_dias_regressao`; `0` desliga; a opção vale mesmo com o parâmetro em 0) |
+| `--nota=` | csv de `cod_dfe_nota`: reconferir só essas (backfill e teste; implica `--regressao`) |
+| `--forcar` | ignora o disjuntor, **depois de olhar a lista** |
+| `--dry-run` `--debug` | `--dry-run` não grava nada |
+
+**O que grava.** Quando o ERP diz etapa < 3, a nota perde **só `dta_lancamento_erp`** e mantém `dta_entrada_erp` (a entrada é fato do recebimento e fica congelada).
+
+**Parâmetros** (`POSEIDON.DPC_PARAMETRO`):
+
+| Parâmetro | Default | O que é |
+|---|---|---|
+| `dfe_conciliar_dias_regressao` | `0` = **desligada** | janela em dias. A ApiNFE não tem beta, então a primeira execução real seria a do cron seguinte ao deploy; com 0 o deploy não muda nada. Ativar = inserir `30` depois do dry-run em produção (script `02_ativar_reconferencia_dbeaver.sql`) |
+| `dfe_conciliar_regressao_limite` | `40000` (máximo aceito 200000) | teto de notas por execução (~19 mil em 30 dias) |
+| `dfe_conciliar_regressao_disjuntor` | `20` | máximo de regressões vindas de 3 numa execução antes de abortar |
+
+**Defesas** (o pior erro aqui seria apagar milhares de lançamentos de uma vez): relê as que regrediram antes de gravar (a leitura do lote não é atômica); `UPDATE` condicional (só grava se a nota ainda está em 3 com o mesmo `seq_notamestre_erp` lido); e o **disjuntor** absoluto (acima do teto, **nada** é gravado e a saída é 1; vale também no `--todas`). Causa típica do disparo: `dfe_conexao_erp` apontando para um clone do ERP.
+
+🟡 **Status: pendente de implantação em produção** (código mergeado na `master` pelo PR #21 da ApiNFE em 24/11/2026; falta deploy, dry-run, backfill das 5 notas, ativação e o card). Detalhes e scripts: [09](09_catalogo-scripts.md#5b-reconferência-das-escrituradas--scripts-do-item).
+
 ---
 
 ## `dfe:manifestar`
@@ -312,15 +341,16 @@ throttling — está descrito só como referência histórica em
 **As trancas, em ordem:**
 1. `status_manifestar='S'` na empresa — chave-mestra, vale para todo evento, manual ou automático.
 2. Só em `--auto`: a flag daquele evento (`status_manif_auto_ciencia`/`_confirmacao`). Permite ligar a Ciência numa filial-piloto sem liberar a Confirmação.
-3. Só na Confirmação automática: `dta_inicio_manif_auto_conf` preenchida, e a nota precisa ter `dta_entrada_erp` posterior a essa data — decisão de 24/09/2026 de não drenar o backlog de notas já escrituradas quando a flag for ligada. **Sem `dta_entrada_erp`, vale `dta_lancamento_erp`** (09/11/2026): a entrada só vem do recebimento (`mlf_*`), e nota de **despesa do módulo Orçamento** (`consinco.or_nfdespesa`) ou escriturada direto no fiscal nunca passa por ele — fica ESCRITURADA em `rf_notamestre`, sem data de entrada. Em 06/11, 68 das 923 notas escrituradas no dia ficaram só em Ciência por isso (pergunta do Sérgio; 67 dessas 68 casam com `or_nfdespesa` pela chave). `dta_lancamento_erp` é DATE contra um corte TIMESTAMP: nota lançada no dia do corte, depois dele, fica de fora (lado seguro). Quem tem as duas datas usa a de entrada. Ao entrar no ar, a mudança tornou candidatas 260 notas que já estavam escrituradas e dentro do prazo (69 de 06/11 em diante, 191 de 21/10 a 05/11); a Confirmação não tem desfazer.
+3. Só na Confirmação automática: `dta_inicio_manif_auto_conf` preenchida, e a nota precisa ter `dta_entrada_erp` posterior a essa data — decisão de 24/09/2026 de não drenar o backlog de notas já escrituradas quando a flag for ligada. **Sem `dta_entrada_erp`, vale `dta_lancamento_erp`** (09/11/2026): a entrada só vem do recebimento (`mlf_*`), e nota de **despesa do módulo Orçamento** (`consinco.or_nfdespesa`) ou escriturada direto no fiscal nunca passa por ele — fica ESCRITURADA em `rf_notamestre`, sem data de entrada. Em 06/11, 68 das 923 notas escrituradas no dia ficaram só em Ciência por isso (pergunta do Sérgio; 67 dessas 68 casam com `or_nfdespesa` pela chave). `dta_lancamento_erp` é DATE contra um corte TIMESTAMP: nota lançada no dia do corte, depois dele, fica de fora (lado seguro). Quem tem as duas datas usa a de entrada. Ao entrar no ar, a mudança tornou candidatas 260 notas que já estavam escrituradas e dentro do prazo (69 de 06/11 em diante, 191 de 21/10 a 05/11); a Confirmação não tem desfazer. **E desde 18/11/2026 a nota também precisa estar escriturada agora (`num_estado_erp = 3`)**, para não confirmar sozinha a nota que foi desintegrada do ERP e voltou à digitação; efeito medido na implantação: 0 das 30 candidatas saíram. Limite conhecido: a automática roda de hora em hora e 94% das notas são confirmadas em menos de 1 dia, então a regressão só é vista pela reconferência das 05:48; o que já foi confirmado antes disso é coberto pelo card "NF-e regrediu confirmada" (pendente de implantação).
 4. `--confirmar` na chamada.
 5. A UK `(cod_dfe_nota, cod_tipo_evento, nro_seq_evento)` no banco — a única que não depende de ninguém lembrar de checar antes.
 
 **Gatilhos:** Ciência (`210210`) — a nota só tem resumo (`resNFe`), ainda não
 tem `procNF` para a chave. Confirmação (`210200`) — `sig_papel_empresa='DEST'`
 e `num_estado_erp_max >= 3` (ESCRITURADA; usa o MAX porque `dfe:conciliar` pode
-regredir `num_estado_erp`, e Confirmação é irreversível — não pode depender de
-coluna que volta). As duas respeitam o prazo legal da NT 2020.001 v1.60, contado
+regredir `num_estado_erp`, e Confirmação é irreversível — não pode depender só de
+coluna que volta; **na automática, desde 18/11/2026, soma-se `num_estado_erp = 3`**,
+isto é, escriturada agora; o `--chave` manual segue só pelo MAX). As duas respeitam o prazo legal da NT 2020.001 v1.60, contado
 de `dta_recibo` (autorização), não `dta_emissao`: **10 dias** para Ciência,
 **90 dias** para as três conclusivas. Fora do prazo a SEFAZ devolve `cStat 596`
 (medido em 24/09/2026). Desconhecimento e Operação não Realizada não têm gatilho
