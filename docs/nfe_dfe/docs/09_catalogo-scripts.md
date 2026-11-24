@@ -101,6 +101,23 @@ O `P` resiste a uma execução que já estava drenando: o `DfeCursorRepository` 
 
 [`LEIA_instalar_em_producao.md`](../scripts/producao/LEIA_instalar_em_producao.md): a ordem para um ambiente novo (os 3 instaladores) e o registro do que foi aplicado em 13/10/2026.
 
+## 5b. Reconferência das escrituradas — scripts do item
+
+🟡 **Fora do layout acima, por enquanto** (24/11/2026). Os scripts da reconferência (`dfe:conciliar --regressao`, ver [06](06_operacao-comandos.md#reconferência-das-escrituradas---regressao-18112026)) ainda moram na pasta do item, **não versionada** (`.claude/.work-items/nfe-desintegrada-erp-lancamento-preenchido/`, ignorada pelo git), e **nenhum foi aplicado em produção**. Quando forem implantados, devem entrar neste catálogo seguindo a regra do hub (o que vira estrutura entra no instalador; o que se repete vai para `operacao/`).
+
+| Arquivo (na pasta do item) | O que faz | Estado |
+|---|---|---|
+| `sql/01_card_regressao_views_dbeaver.sql` | cria as 2 views do card "NF-e regrediu confirmada" (`dpcv_kpi_nfe_regrediu_conf` e a de detalhe `_det`) | pendente, rodar no DBeaver |
+| `sql/01_card_regressao_views_desfazer.sql` | remove as 2 views | — |
+| `sql/02_ativar_reconferencia_dbeaver.sql` | insere `dfe_conciliar_dias_regressao = 30` em `DPC_PARAMETRO` (sem a linha a rotina fica **desligada**); as linhas de `_limite` (40000) e `_disjuntor` (20) estão comentadas | pendente, só depois do dry-run em produção |
+| `sql/02_desativar_reconferencia_dbeaver.sql` | desliga de novo | — |
+| `sql/03_card_regressao_cadastro_planoB_dbeaver.sql` | cadastro do card por DML (**plano B**; o caminho normal é a tela *Cards Dashboard*). Não testado | só se a tela não servir |
+| `sql/03_card_regressao_cadastro_desfazer.sql` | desfaz o cadastro por DML | — |
+| `sql/card_regressao_detalhamento_colunas.json` | colunas do detalhamento, para colar na tela de cadastro do card | pendente |
+| `prd/gerar_foto_backfill.php` | lê produção **só em leitura** e gera a foto das notas antes do backfill e o `desfazer_backfill_*.sql`. **Regerar logo antes de usar** (a última foto é de 19/11/2026) | pendente |
+
+**Ordem de implantação** (cada passo com OK explícito): deploy da ApiNFE (a reconferência nasce desligada) → dry-run em produção (só leitura) → regerar a foto e rodar o backfill das 5 notas (98485, 79675, 8856, 96256, 156932; a NF 55/3041957 fica de fora) → `02_ativar` → views `01` → card pela tela, com acesso a T.I (42) primeiro e depois FISCAL (361) e CONTABIL (141).
+
 ---
 
 ## 6. Os ajustes únicos — removidos em 13/10/2026
