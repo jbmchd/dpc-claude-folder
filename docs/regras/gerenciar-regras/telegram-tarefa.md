@@ -89,7 +89,7 @@ Decisão do usuário (18/11/2026): ao ler uma mensagem, **se ela traz outra mens
 
 ## 4. Mídia
 
-Só de mensagens **dentro** da janela **e das mensagens em anexo (§3.1)**, e só se necessária: `get_media_info` para ver o tipo → `download_media` → imagem lida direto; PDF via OCR (`pdf_ocr/pdf_ocr.py` em `ai-tools`, como no `/importar-tarefa`). Anexos baixados vão para a pasta da demanda.
+Só de mensagens **dentro** da janela **e das mensagens em anexo (§3.1)**, e só se necessária: `get_media_info` para ver o tipo → `download_media` → imagem lida direto; PDF via OCR (`pdf_ocr/pdf_ocr.py` em `ai-tools`, como no `/importar-tarefa`); **vídeo** baixado é entregue ao `Agente Importar Tarefa`, que o assiste com o `/watch` conforme [tarefas.md §4.8](tarefas.md) (motor local, `--detail efficient`; **> 5 min não é processado sozinho** — vai para `videosPendentes` e o `/telegram-tarefa` pergunta ao usuário no relatório). Anexos baixados vão para a pasta da demanda (vídeos em `videos/`).
 
 ## 5. Extração de demandas
 

@@ -44,15 +44,16 @@ Aplicar a regra de ferro acima. Só avançar com chat resolvido + início + fim 
 3. Descartar o que cair fora de `[início, fim]` (as sondas são só para achar o id; não entram na análise).
 4. Ignorar **mensagens de serviço** (`[no text]` sem mídia: entrada/saída de membro, "Incluso …").
 5. **Mensagem em anexo (contexto):** toda mensagem da janela com `[reply:ID]` responde a outra. **Ler essa mensagem também** — `get_message(chat, ID)`, sem chamada extra se o id já estiver entre as lidas — **mesmo que esteja fora da janela**, para entender melhor o pedido. Se ela também tiver `[reply:ID]`, seguir a cadeia, **até 3 níveis**; mensagem apagada/não encontrada → registrar e seguir. Regras: só a mensagem referenciada (**nunca as vizinhas**); ela **não amplia a janela, não conta nela e não gera demanda por si** (o pedido continua sendo o da mensagem dentro da janela); fica marcada como **contexto**. Detalhes em [§3.1 do doc](../docs/regras/gerenciar-regras/telegram-tarefa.md).
-6. Mídia (imagem/PDF/áudio) **só das mensagens dentro da janela e das mensagens em anexo (contexto)**, e só quando necessária para entender o pedido.
+6. Mídia (imagem/PDF/áudio/**vídeo**) **só das mensagens dentro da janela e das mensagens em anexo (contexto)**, e só quando necessária para entender o pedido.
 7. Janela com mais de ~500 mensagens → informar a contagem e confirmar antes de continuar (as mensagens em anexo não entram nessa contagem).
 
 ### Fase 2 — Extrair demandas
 Separar **pedidos** de conversa solta, agrupando por resposta/autor/assunto e **usando as mensagens em anexo (contexto) para entender o que a mensagem da janela quer dizer** ("feito?", "isso mesmo", "ajusta aquilo"). Para cada demanda: título, autor, ids e horários das mensagens-fonte, projeto provável (ApiDPC, DPC, Faisao, DpcInventario, ApiNFE) e card Trello citado (`#NNNN`), se houver. **Agrupamento ou classificação ambígua → perguntar** em vez de decidir. Nenhuma demanda encontrada → dizer isso e encerrar.
 
 ### Fase 3 — Importar (Haiku)
-`Agente Importar Tarefa`, **uma vez por demanda**, sequencial. Passar o texto das mensagens-fonte como conteúdo da tarefa (+ chat, ids, janela e anexos baixados), **e as mensagens em anexo numa seção separada "Contexto (mensagem respondida)"**, com id, data/hora e autor, deixando claro que estão fora do pedido em si. Card Trello citado → importar como card; senão, pasta por slug.
+`Agente Importar Tarefa`, **uma vez por demanda**, sequencial. Passar o texto das mensagens-fonte como conteúdo da tarefa (+ chat, ids, janela e anexos baixados — **vídeos incluídos**, que o importador assiste com o `/watch`, [tarefas.md §4.8](../docs/regras/gerenciar-regras/tarefas.md)), **e as mensagens em anexo numa seção separada "Contexto (mensagem respondida)"**, com id, data/hora e autor, deixando claro que estão fora do pedido em si. Card Trello citado → importar como card; senão, pasta por slug.
 `{"status":"erro"}` → exibir o motivo e parar aquela demanda; seguir com as demais, listando-a no relatório.
+Se vier `videosPendentes` (vídeo > 5 min, não processado), **não** pausar a leitura: seguir classificando/planejando com o que existe e levar o alerta ao relatório (Fase 6).
 
 ### Fase 4 — Classificar (Sonnet)
 `Agente Classificar Tarefa` por pasta → `complexidade` e `motivo`.
@@ -61,7 +62,7 @@ Separar **pedidos** de conversa solta, agrupando por resposta/autor/assunto e **
 **Sempre** `Agente Planejar Tarefa Sonnet`, independentemente da `complexidade`. O `Agente Planejar Tarefa Opus` **nunca** é acionado automaticamente: para demandas `"complexa"`, apenas **recomendar** o Opus no relatório (Fase 6) e só rodá-lo se o usuário confirmar. Informar ao usuário que o planejamento usa Sonnet antes de spawnar. Gera `planejamento.md` (com a seção **Branch** apenas como planejamento — a branch **não** é criada).
 
 ### Fase 6 — Relatório
-Apresentar: janela lida (e quantas mensagens), tabela de demandas (título · autor · projeto · complexidade · pasta/`planejamento.md`), mensagens **ignoradas** (para o usuário corrigir se algo era pedido), **mensagens em anexo lidas fora da janela** (id · data/hora · autor · a qual mensagem da janela respondem), dúvidas em aberto, e — se houver demandas `"complexa"` — a **recomendação de refazer o planejamento delas com Opus** (listar quais e o motivo), perguntando se o usuário confirma. Sem confirmação, não usar Opus.
+Apresentar: janela lida (e quantas mensagens), tabela de demandas (título · autor · projeto · complexidade · pasta/`planejamento.md`), mensagens **ignoradas** (para o usuário corrigir se algo era pedido), **mensagens em anexo lidas fora da janela** (id · data/hora · autor · a qual mensagem da janela respondem), dúvidas em aberto, **vídeos > 5 min não processados** (demanda · nome · duração) perguntando se o usuário quer processar inteiro, um trecho ou pular (se quiser, reacionar o `Agente Importar Tarefa` só para eles e refazer o planejamento da demanda), e — se houver demandas `"complexa"` — a **recomendação de refazer o planejamento delas com Opus** (listar quais e o motivo), perguntando se o usuário confirma. Sem confirmação, não usar Opus.
 
 ---
 

@@ -11,7 +11,13 @@ Sua única função é executar a importação de uma tarefa conforme as regras 
 ## Antes de agir, leia obrigatoriamente
 
 1. `.claude/commands/importar-tarefa.md` — objetivo, entradas, saídas, exceções e fluxo.
-2. `.claude/docs/regras/gerenciar-regras/tarefas.md` §2.1 e §4 — fluxo detalhado; **§9** quando a entrada tiver mais de um card.
+2. `.claude/docs/regras/gerenciar-regras/tarefas.md` §2.1 e §4 (incluindo **§4.8 Vídeos via `/watch`**) — fluxo detalhado; **§9** quando a entrada tiver mais de um card.
+
+## Vídeos
+
+Se a tarefa tiver vídeo (anexo do Trello em `attachments/`, link de vídeo no card, arquivo avulso, mídia baixada do Telegram), aplicar o §4.8: medir a duração, assistir com a skill `watch:watch` (motor **local**, `--detail efficient`, `WATCH_WHISPERX_LANGUAGE=pt`; nunca `--engine gemini`) e salvar `videos/<nome>.md`.
+
+Você **não pergunta** ao usuário. Vídeo com **mais de 5 min** não é processado: registrar `status: "pendente"` em `videoAssets` e listá-lo em `videosPendentes` na saída. Quando o prompt pedir explicitamente para processar vídeos já pendentes (inteiros ou com `--start/--end`), processar só eles, reaproveitando a pasta existente.
 
 ## Entrada
 
@@ -31,6 +37,12 @@ Em caso de falha:
 
 ```json
 {"status": "erro", "motivo": "<descrição curta>"}
+```
+
+Se houver vídeo(s) acima de 5 min não processado(s), incluir o campo opcional `videosPendentes` (ausente ou vazio = nada pendente):
+
+```json
+{"status": "ok", "pasta": "<caminho>", "videosPendentes": [{"nome": "<arquivo ou URL>", "duracaoSeg": 0, "motivo": ">5min"}]}
 ```
 
 Nenhum texto adicional após o JSON.

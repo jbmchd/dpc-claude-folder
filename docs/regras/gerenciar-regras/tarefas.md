@@ -14,9 +14,10 @@ Fonte canônica do fluxo de tarefas no workspace DPC. Os commands `/importar-tar
 
 ### 2.1 Importação (`/importar-tarefa`)
 - Cria a pasta da tarefa e consolida a fonte principal em `conteudo-do-card.md` (com Trello) ou `conteudo-da-tarefa.md` (sem Trello).
-- Copia anexos suportados; gera `metadata.json` quando houver contexto.
+- Copia anexos suportados (imagens, documentos e **vídeos**); gera `metadata.json` quando houver contexto.
 - Cria `planejamento.md`, `desenvolvimento.md` e `consideracoes.md` como arquivos iniciais.
 - PDF só encerra com evidência de `ocr.md` ou justificativa explícita.
+- Vídeo só fica "processado" com `videos/<nome>.md` gerado pelo `/watch` (§4.8); vídeo > 5 min fica **pendente** até o usuário decidir.
 - **Não** cria branch nem gera planejamento técnico.
 
 ### 2.2 Planejamento (`/planejar-tarefa`)
@@ -52,6 +53,7 @@ Fonte canônica do fluxo de tarefas no workspace DPC. Os commands `/importar-tar
 | Card number | padrão `#\d{3,5}` ou número isolado no contexto de Trello |
 | PDF | `.pdf` |
 | Imagem avulsa | `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif` |
+| Vídeo | `.mp4`, `.mov`, `.webm`, `.mkv`, `.avi`, `.m4v`; ou URL de vídeo (YouTube, Loom, Drive etc.) na descrição, comentários ou anexos do card |
 | Outro documento | `.docx`, `.txt`, `.csv`, `.xlsx`, etc. |
 | Texto solto | conteúdo textual no prompt sem ser fonte estruturada |
 
@@ -71,7 +73,9 @@ Após execução:
 1. Ler `card_data.json` como fonte dos dados do card.
 2. Para cada arquivo em `attachments/`:
    - Imagens (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`) → mover para `images/`.
+   - Vídeos (`.mp4`, `.mov`, `.webm`, `.mkv`, `.avi`, `.m4v`, ou `mimeType` `video/*`) → mover para `videos/` e tratar conforme o §4.8.
    - Demais arquivos → mover para a raiz da pasta da tarefa.
+   - **Links de vídeo** (YouTube, Loom, Drive etc.) na descrição, comentários ou anexos do tipo link do `card_data.json` entram na mesma fila do §4.8.
 3. Todos os anexos devem ser listados e referenciados no conteúdo consolidado.
 4. Limpar a pasta temporária gerada pelo script (`<idShort>/`).
 
@@ -135,6 +139,26 @@ imagem {1}: images/tela-atual.png
 - {2}: images/trello/anexo-1.png
 ```
 
+### 4.8 Vídeos via `/watch`
+
+Fluxo único para toda origem de vídeo: anexo ou link do Trello, arquivo avulso na entrada, mídia do Telegram. O relatório do vídeo entra na consolidação do §4.7 como fonte própria.
+
+**Regras do `/watch` (skill `watch:watch`):**
+- Motor **local** (padrão gravado em `C:\Users\joabe\.config\watch\.env`). **Nunca** `--engine gemini` por conta própria; se o local falhar, informar o motivo e perguntar — sem trocar de motor.
+- Passar `WATCH_WHISPERX_LANGUAGE=pt` (variável do processo).
+- `--detail efficient` (keyframes, máx. 50) e `--question` com o contexto da tarefa (título e descrição do card).
+
+**Passos:**
+1. **Medir a duração antes de assistir:** `ffprobe` para arquivo; `yt-dlp --dump-json` para URL.
+2. **≤ 5 min** → rodar o `/watch`.
+3. **> 5 min** → **não processar sozinho.** Registrar como `pendente` e alertar (nome + duração). O usuário escolhe: processar inteiro, processar um trecho (`--start/--end`) ou pular. Um subagente não pergunta: o `Agente Importar Tarefa` devolve `videosPendentes` no JSON e quem pergunta é o orquestrador (ou o `/importar-tarefa` direto, na sessão principal).
+4. **Saída:** `videos/<nome>.md` com a transcrição (timestamps) e a descrição dos frames-chave; o arquivo de vídeo baixado fica em `videos/`.
+5. **Consolidação:** seção `## Fonte: Vídeo — <nome>` no `conteudo-do-card.md`/`conteudo-da-tarefa.md`, com resumo curto e referência a `videos/<nome>.md` (mesmo padrão do `ocr.md` do PDF).
+6. **Falha** do `/watch` → justificar em `consideracoes.md`. Vídeo pendente ou pulado também é registrado ali.
+7. **Registro:** `metadata.json` guarda `videoAssets` (§5).
+
+> Evidência só de transcrição não prova o que aparece na tela; ao resumir, separar o que foi **dito** do que foi **visto** nos frames.
+
 ## 5. Estrutura da pasta da tarefa
 
 - Base: `d:/Joabe/Documents/dev/projetos/dpc/workspace/.claude/.work-items/`.
@@ -146,7 +170,7 @@ imagem {1}: images/tela-atual.png
   - `consideracoes.md` — entendimento inicial da tarefa
   - `planejamento.md` — plano técnico e passos
   - `desenvolvimento.md` — linha do tempo + resumo técnico
-- `metadata.json` deve ter, quando disponíveis: `title`, `id`, `idShort`, `project`, `sourceType`, `sourceReference`, `list`, `labels`, `members`, `due`, `url`, `branchNameSuggested`. Para tarefas com PDF, incluir `pdfAssets`.
+- `metadata.json` deve ter, quando disponíveis: `title`, `id`, `idShort`, `project`, `sourceType`, `sourceReference`, `list`, `labels`, `members`, `due`, `url`, `branchNameSuggested`. Para tarefas com PDF, incluir `pdfAssets`. Para tarefas com vídeo, incluir `videoAssets: [{ "nome", "origem", "duracaoSeg", "status", "relatorio" }]`, com `status` em `processado | pendente | pulado | falhou` e `relatorio` apontando para `videos/<nome>.md` (§4.8).
 - **Tarefa mesclada (Modo B — §9):** além dos campos do card primário (primeiro card), incluir o array `cards: [{ "id", "idShort", "title", "url" }, …]` com todos os cards mesclados. Os demais campos (`title`, `project`, etc.) referem-se à tarefa consolidada.
 
 ## 6. Branch

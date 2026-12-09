@@ -55,6 +55,8 @@ Acionar `Agente Importar Tarefa`. **O que passar depende do modo (Fase 0):**
 Para cada invocação:
 - Se `{"status": "erro"}` → exibir motivo e **encerrar**. Orientar a corrigir e rodar `/tarefa-completa` ou `/importar-tarefa` manualmente.
 - Se `{"status": "ok"}` → guardar `pasta` e avançar. No Modo A, guardar as N pastas na ordem dos cards.
+- Se vier `videosPendentes` (vídeos > 5 min, não processados) → **pausar antes da Fase 2** e alertar com nome e duração de cada um (no Modo A, indicar o card; reunir os alertas de todos os cards numa **única** pergunta). `AskUserQuestion`: **processar inteiro** / **processar um trecho** (pedir `--start/--end`) / **pular**. Para os que o usuário mandar processar, reacionar o `Agente Importar Tarefa` **só para esses vídeos**, na mesma pasta, e só então seguir. Pulados ficam como `pulado` em `videoAssets`. Regra: [tarefas.md §4.8](../docs/regras/gerenciar-regras/tarefas.md).
+- **Modo B:** os vídeos de todos os cards vão para a mesma `videos/`, identificando a origem (`#NNNN`) no nome do relatório.
 
 ### Fase 2 — Classificar (Sonnet)
 
