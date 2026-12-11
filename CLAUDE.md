@@ -1,7 +1,7 @@
 # DPC Workspace
 
 ## Escopo
-- Workspace contém ApiDPC, DPC, Faisao, DpcInventario e ApiNFE. Regras valem para todos os agentes e sessões.
+- Workspace contém ApiDPC, DPC, Faisao, DpcInventario, ApiNFE e ApiCTE. Regras valem para todos os agentes e sessões.
 
 ## Regras transversais
 - Identificar projeto e área afetados antes de alterar código.
@@ -50,6 +50,7 @@ Caso concreto: a causa do `cStat 656` que travou a implantação da captura de N
 | Arquitetura detalhada por projeto | `.claude/docs/arquitetura/<projeto>-arquitetura.md` |
 | Arquitetura DpcInventario (WMS) | [dpcInventario-arquitetura.md](.claude/docs/arquitetura/dpcInventario-arquitetura.md) |
 | Arquitetura ApiNFE (fiscal: SEFAZ/NF-e/Senig) | [apinfe-arquitetura.md](.claude/docs/arquitetura/apinfe-arquitetura.md) |
+| Arquitetura ApiCTE (CT-e: emissão, cancelamento, DACTE, integração com o Consinco) | [apicte-arquitetura.md](.claude/docs/arquitetura/apicte-arquitetura.md) |
 | **Módulo DFe** — captura própria de NF-e/CT-e/NFS-e de entrada, que substitui a Qive. Hub com 14 documentos e os scripts de banco | [nfe_dfe/docs/readme.md](.claude/docs/nfe_dfe/docs/readme.md) |
 | Convenções de código por projeto | `.claude/docs/regras/alterar-codigo/<projeto>-convencoes.md` |
 | Checklist bug / feature por projeto | `.claude/docs/regras/alterar-codigo/<projeto>-checklist-corrigir-bug.md` e `-nova-feature.md` |
@@ -68,6 +69,7 @@ Para mudanças que envolvam mais de um projeto, começar sempre pela visão do e
 - **Faisao** (`Faisao/src/**`): React Native / Expo / TS — ver [faisao-convencoes.md](.claude/docs/regras/alterar-codigo/faisao-convencoes.md) (**regra obrigatória de mapeamento cross-project**).
 - **DpcInventario** (`DpcInventario/src/**`): Vue 3 / Vite — backend próprio (ApiInventario); não usa ApiDPC — ver [dpcInventario-arquitetura.md](.claude/docs/arquitetura/dpcInventario-arquitetura.md).
 - **ApiNFE** (`ApiNFE/app/**`, `ApiNFE/routes/**`): **Lumen 10** / PHP 8.2 — API fiscal (SEFAZ, DANFE, Senig); Oracle + certificados digitais — ver [apinfe-convencoes.md](.claude/docs/regras/alterar-codigo/apinfe-convencoes.md). Resposta usa `mensagem` (não `msg`) e token vai em **query string**.
+- **ApiCTE** (`ApiCTE/app/**`, `ApiCTE/routes/**`): **Lumen 5.8** / PHP 7.4 em produção (7.2 local) — API de CT-e (emissão, cancelamento, DACTE, integração com o Consinco); Oracle + certificados digitais; repositório Git próprio — ver [apicte-convencoes.md](.claude/docs/regras/alterar-codigo/apicte-convencoes.md). Resposta usa `mensagem`, token vai em **query string** e o auth é `$request->auth` (padrão do Lumen 5.8, **não** o do ApiNFE). **`TIPO_AMBIENTE=1` emite CT-e real: testar sempre com `2`.**
 
 ## Bugfix e nova feature
 - Consultar o checklist do projeto alvo (`<projeto>-checklist-corrigir-bug.md` ou `-nova-feature.md`).
