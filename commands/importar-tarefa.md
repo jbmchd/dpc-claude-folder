@@ -5,7 +5,7 @@
 **Entradas aceitas:** link do Trello, card number (`#NNNN`), PDF, imagens, **vídeos (arquivo ou link)**, outros documentos, texto solto no prompt — isoladamente ou combinados.
 
 **Saídas:**
-- Pasta em `d:/Joabe/Documents/dev/projetos/dpc/workspace/.claude/.work-items/cards/{codigo}-{slug}/` (com Trello) ou `d:/Joabe/Documents/dev/projetos/dpc/workspace/.claude/.work-items/{slug}/` (sem Trello).
+- Pasta em `D:/joabe/Documents/dev/.claude-projects/.claude-dpc/.work-items/cards/{codigo}-{slug}/` (com Trello) ou `D:/joabe/Documents/dev/.claude-projects/.claude-dpc/.work-items/{slug}/` (sem Trello). É o local físico; o `.claude/.work-items/` do workspace é um junction para ele.
 - Arquivos mínimos: `metadata.json`, `conteudo-do-card.md` ou `conteudo-da-tarefa.md`, `consideracoes.md`, `planejamento.md` (inicial), `desenvolvimento.md` (inicial), anexos copiados (`images/` + outros).
 - Com vídeo: `videos/<nome>.md` (relatório do `/watch`) + `videoAssets` no `metadata.json`.
 

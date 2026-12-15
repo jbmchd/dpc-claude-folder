@@ -4,6 +4,9 @@
       "Read(//d/Joabe/Documents/dev/projetos/dpc/workspace/.claude/.work-items/**)",
       "Edit(//d/Joabe/Documents/dev/projetos/dpc/workspace/.claude/.work-items/**)",
       "Write(//d/Joabe/Documents/dev/projetos/dpc/workspace/.claude/.work-items/**)",
+      "Read(//d/joabe/Documents/dev/.claude-projects/.claude-dpc/.work-items/**)",
+      "Edit(//d/joabe/Documents/dev/.claude-projects/.claude-dpc/.work-items/**)",
+      "Write(//d/joabe/Documents/dev/.claude-projects/.claude-dpc/.work-items/**)",
 
       "mcp__composio__*",
       "mcp__dpc_mcp__*",

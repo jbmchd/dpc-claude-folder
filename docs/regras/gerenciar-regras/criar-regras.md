@@ -4,7 +4,7 @@ Use este documento sempre que for criar ou alterar regras, comandos ou orientaç
 
 ## 1. Onde fica a estrutura que o Claude enxerga
 
-Tudo em `.claude/`:
+Tudo em `.claude/` (no disco, `dpc/workspace/.claude` é um junction para `D:\joabe\Documents\dev\.claude-projects\.claude-dpc`; use sempre o caminho `.claude/`, que é o que o Claude Code carrega):
 
 - **Regras globais sempre ativas**: `.claude/CLAUDE.md` (com as regras transversais e as regras por projeto consolidadas).
 - **Comandos operacionais** acionados no chat: `.claude/commands/*.md` (invocados com `/nome`).

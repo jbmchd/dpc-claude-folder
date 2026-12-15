@@ -3,6 +3,10 @@
 ## Escopo
 - Workspace contém ApiDPC, DPC, Faisao, DpcInventario, ApiNFE e ApiCTE. Regras valem para todos os agentes e sessões.
 
+## Localização física da pasta `.claude`
+- `dpc/workspace/.claude` é um **junction** para `D:\joabe\Documents\dev\.claude-projects\.claude-dpc` (repo Git `dpc-claude-folder`). Referenciar e editar sempre pelo caminho `.claude/`; git, commands, agents e hooks funcionam normalmente por ele.
+- Ao varrer a partir de uma pasta pai, o ripgrep (Glob/Grep) ignora pastas com ponto: apontar o caminho direto.
+
 ## Regras transversais
 - Identificar projeto e área afetados antes de alterar código.
 - Preferir mudanças pequenas, aderentes ao padrão existente; evitar refatorações fora do escopo.

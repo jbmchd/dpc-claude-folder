@@ -161,9 +161,9 @@ Fluxo único para toda origem de vídeo: anexo ou link do Trello, arquivo avulso
 
 ## 5. Estrutura da pasta da tarefa
 
-- Base: `d:/Joabe/Documents/dev/projetos/dpc/workspace/.claude/.work-items/`.
-- Com Trello: `d:/Joabe/Documents/dev/projetos/dpc/workspace/.claude/.work-items/cards/{codigo}-{titulo-em-slug}/`.
-- Sem Trello: `d:/Joabe/Documents/dev/projetos/dpc/workspace/.claude/.work-items/{slug}/` (com identificador opcional).
+- Base: `D:/joabe/Documents/dev/.claude-projects/.claude-dpc/.work-items/` (local físico; `dpc/workspace/.claude` é um junction para `.claude-projects/.claude-dpc`, então `.claude/.work-items/` no workspace é o mesmo lugar).
+- Com Trello: `D:/joabe/Documents/dev/.claude-projects/.claude-dpc/.work-items/cards/{codigo}-{titulo-em-slug}/`.
+- Sem Trello: `D:/joabe/Documents/dev/.claude-projects/.claude-dpc/.work-items/{slug}/` (com identificador opcional).
 - Arquivos mínimos obrigatórios:
   - `conteudo-do-card.md` ou `conteudo-da-tarefa.md`
   - `metadata.json`
