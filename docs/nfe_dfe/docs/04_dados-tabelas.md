@@ -380,6 +380,39 @@ Quem pediu, o evento (só **Ciência 210210** e **Confirmação 210200** — CK1
 
 As recusadas na entrada (fora do prazo, já manifestadas, já na fila, sem acesso) **nunca viram linha** — só a contagem no cabeçalho. Cancelar apaga **só as `P`** que nunca foram tentadas; uma linha `P` que era uma **falha antiga reaproveitada** (qtd_tentativa > 0) volta a `F`, intacta, para não perder o histórico do ato fiscal.
 
+### `DPC_DFE_EVENTO_RTC` — eventos RTC do destinatário (card #3486) 🟡 DDL entregue, **não aplicada**
+
+> Documento da frente: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
+> O script vive em `.work-items/cards/3486-…/ddl-a/` e **não foi rodado em banco algum** (nem homolog, nem produção); a tabela não entra na contagem do cabeçalho deste documento até lá. Incorporação ao `scripts/ddl/`: pendência registrada em [07](07_ddl-instalacao.md) e [09](09_catalogo-scripts.md).
+
+**Trilha de auditoria dos eventos da NT 2026.011 mandados pela tela** Sefaz > Documentos > NF-e: quem enviou, o que digitou, o XML assinado, o retorno da SEFAZ. É tabela própria, e não a `DPC_DFE_MANIFESTACAO`, porque aquela é de **manifestação** (os 4 tipos de evento da NT 2020.001) e esta guarda eventos com **conteúdo por item** (`dsc_payload`).
+
+| Coluna / restrição | O que é |
+|---|---|
+| `cod_dfe_evento_rtc` | PK (`DPC_DFE_EVENTO_RTC_PK`), identity |
+| `UK1` `(chave_nf, cod_tipo_evento, nro_seq_evento)` | o banco é a última barreira contra o mesmo evento duas vezes, como na manifestação |
+| `cod_dfe_nota` (FK1), `cod_dfe_empresa` (FK2) | a nota da empresa destinatária e a empresa dona do certificado que enviou |
+| `chave_nf`, `cod_tipo_evento`, `nro_seq_evento` | chave copiada (consulta sem join), `tpEvento` (211122 … 211150 ou **110001**) e `nSeqEvento` de 1 a 99. 🟡 No 110001 a coluna guarda a sequência **do próprio 110001**; ver [15 §7](15_reforma-tributaria-card-3486.md#7-riscos-e-pendências), pendência 7 |
+| `usuario` | login de quem mandou |
+| `status_envio` (`CK1`) | `P` reservada antes de falar com a SEFAZ · `E` aceito · `F` recusado ou sem retorno · `C` aceito e depois cancelado |
+| `cod_status_retorno`, `dsc_status_retorno`, `nro_protocolo`, `dta_registro_evento` | `cStat`, `xMotivo`, `nProt` e `dhRegEvento` devolvidos pela SEFAZ (135 e 136 = registrado) |
+| `cod_dfe_evento_rtc_ref` (FK3, autorreferência) | no 110001, a linha do evento cancelado |
+| `qtd_tentativa` | a linha `F` é **reaproveitada** no reenvio, e a contagem sobe |
+| `dsc_payload` (CLOB, JSON) | o que o usuário digitou (`cabecalho` e `itens`); no 110001, o evento alvo |
+| `dsc_xml_enviado`, `dsc_xml_retorno` (CLOB) | `envEvento` assinado e a resposta bruta, para auditoria |
+| `dta_envio`, `created_at` | última tentativa e criação da linha |
+
+Três índices: `IDX1` `(cod_dfe_nota, cod_tipo_evento)`, `IDX2` `(cod_dfe_empresa, status_envio)` e `IDX3` `(cod_dfe_evento_rtc_ref)`. Sem automação: **nada escreve aqui sozinho**, só o clique de um usuário com a permissão `EVENTO_RTC`.
+
+**Mesma DDL (`ddl-a/02`), duas mudanças em tabelas que já existem:**
+
+| Tabela | Mudança |
+|---|---|
+| `DPC_DFE_USUARIO_PERMISSAO` | a `CK1` passa a aceitar `'EVENTO_RTC'` além de `'MANIFESTAR'` (troca por criar `_N`, apagar a antiga e renomear) |
+| `DPC_DFE_EMPRESA` | coluna nova `status_evento_rtc VARCHAR2(1) default 'N' not null`, com a `CK5` (`'N'` ou `'S'`): a **chave por empresa**, separada de `status_manifestar` |
+
+E a trava **global** é uma linha de `DPC_PARAMETRO`, `dfe_evento_rtc_ativo`, que nasce `'N'` (`ddl-a/03`). Sem a DDL, o sistema recusa com a mensagem "DDL pendente" e **não** toca a SEFAZ (ver [15 §3.5](15_reforma-tributaria-card-3486.md#35-banco-ddl-entregue-não-aplicada)).
+
 ### `DPC_DFE_USUARIO_MODELO` — os modelos do Relatório Avançado
 
 **Uma linha por (usuário, família, tipo, nome).** Guarda os modelos **nomeados** da busca avançada: `tip_modelo` `F` (filtro) ou `C` (colunas). É o que a equipe fiscal faz hoje na Qive com o "Modelo Conferência Mensal CTE" — escolhe o modelo, troca o período, exporta.

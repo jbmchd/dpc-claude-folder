@@ -118,6 +118,22 @@ O `P` resiste a uma execução que já estava drenando: o `DfeCursorRepository` 
 
 **Ordem de implantação** (cada passo com OK explícito): deploy da ApiNFE (a reconferência nasce desligada) → dry-run em produção (só leitura) → regerar a foto e rodar o backfill das 5 notas (98485, 79675, 8856, 96256, 156932; a NF 55/3041957 fica de fora) → `02_ativar` → views `01` → card pela tela, com acesso a T.I (42) primeiro e depois FISCAL (361) e CONTABIL (141).
 
+## 5c. Card 3486 (Reforma Tributária) — scripts do card
+
+🟡 **Fora do layout acima, por enquanto** (16/12/2026). Os scripts de DDL dos eventos RTC e do relatório por item moram na pasta do card, `.work-items/cards/3486-dpc-novos-eventos-nf-e-reforma-tributaria/` (**não versionada**, no `.gitignore`), e **nenhum foi aplicado em banco algum**. Todos `_dbeaver.sql`, CRLF. Tabela completa, o que dependem e a pendência de incorporação: [07_ddl-instalacao.md](07_ddl-instalacao.md#scripts-do-card-3486-reforma-tributária-fora-do-layout-por-enquanto). Frente: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
+
+| Arquivo (na pasta do card) | O que faz | Estado |
+|---|---|---|
+| `ddl-a/01_tabela_evento_rtc_dbeaver.sql` | tabela `poseidon.dpc_dfe_evento_rtc` | pendente |
+| `ddl-a/02_permissao_e_flag_evento_rtc_dbeaver.sql` | CHECK de permissão com `EVENTO_RTC`; `dpc_dfe_empresa.status_evento_rtc` | pendente |
+| `ddl-a/03_parametros_evento_rtc_dbeaver.sql` | parâmetro `dfe_evento_rtc_ativo` = `N` | pendente |
+| `ddl-a/04_validacao_evento_rtc_dbeaver.sql` | só leitura | — |
+| `ddl-a/rollback/01_99`, `02_99`, `03_99` (`_rollback_…_dbeaver.sql`) | desfazem os três | — |
+| `ddl-c/01_ck_item_dbeaver.sql` | CHECKs de coluna e modelo aceitam a tela `NFE_ITEM` | pendente |
+| `ddl-c/01_01_validacao_ck_item_dbeaver.sql`, `01_99_rollback_ck_item_dbeaver.sql` | validação e rollback | — |
+
+**Pendência explícita:** quando forem aplicados, incorporar ao instalador convergente (`ddl/02_estrutura_telas`, `ddl/03_parametros`, `ddl/04_validacao` e `ddl/rollback/`) e **apagar** os scripts avulsos, como a regra da seção 1 manda; atualizar então o layout e as contagens deste catálogo.
+
 ---
 
 ## 6. Os ajustes únicos — removidos em 13/10/2026

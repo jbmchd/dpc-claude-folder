@@ -224,7 +224,7 @@ flowchart LR
 | `tiposDocumentoXml()` | `procNF`, `resNFe` (preferido primeiro) | `procCTe` | `adnNFSe` |
 | `fonteDoXml()` | padrão: liga `dpc_dfe_documento` por `chave_nf` | **override**: `(cod_dfe_empresa, nro_nsu)` | **override**: `(cod_dfe_empresa, nro_nsu)` |
 | `rotuloPdf()` / `renderizaPdf()` | `DANFE`; família sem PDF devolve `null` e as rotas de PDF recusam | `DACTE` (`sped-doc-aux`, só `mod = 57`) | **nenhum na ApiDPC** — o `sped-doc-aux` não desenha DANFSe e a biblioteca que desenha exige PHP 8.1+. O PDF **unitário** existe (aba "Ver DANFSe"), gerado pela **ApiNFE** e chamado direto pelo front — ver "DANFSe" abaixo. ZIP e e-mail ficam sem PDF de NFS-e |
-| `metadadosListagem()` | `pode_manifestar` | — (CT-e não se manifesta) | — |
+| `metadadosListagem()` | `pode_manifestar`, **`pode_eventos_rtc`** e **`eventos_rtc_ativo`** (card #3486; ver abaixo) | — (CT-e não se manifesta) | — |
 | padrão da chave na rota | `[0-9]{44}` | `[0-9]{44}` | **`[0-9]{50}`** |
 
 ### 🟡 A chave de `dpc_dfe_documento` só serve para a NF-e
@@ -553,6 +553,7 @@ Pedido da logística: o DANFE da Qive mostra o EAN sob cada produto e isso facil
 - **Regra:** usa `cEAN` (o GTIN comercial, que a Qive rotula "Comercial"); só mostra se for 8 a 14 dígitos. Item `SEM GTIN` (ou vazio) não ganha linha.
 - **Custo:** a nota fica mais longa. Medido: 16 itens, de 1 para 2 páginas; 300 itens, de 7 para 11.
 - **Fora do escopo:** os DANFEs da **ApiNFE** (`DaRepository::emitirDanfe`, `NotaFiscalController`) têm cópia própria da biblioteca e não mudaram.
+- 🔄 **Atualização de 16/12/2026 (card #3486):** quando a nota traz os grupos da Reforma Tributária, o DANFE sai por outro caminho (`DanfeRtcComEan`, espelho do `sped-da` em `app/Support/SpedDa/`) nas **duas** APIs, e na ApiNFE esse caminho **também imprime o EAN**. A nota sem os grupos da Reforma segue pelo DANFE clássico, como descrito acima. Ver [15 §4](15_reforma-tributaria-card-3486.md#4-frente-b--danfe-com-os-impostos-da-reforma-nt-2026010-v110).
 
 ### DANFE que quebrava com "<" na informação complementar (12/11/2026)
 
@@ -583,6 +584,28 @@ Pedido da logística: o DANFE da Qive mostra o EAN sob cada produto e isso facil
 
 - **Botão XML falhava** (`Erro ao baixar XML`): o SQL antigo ligava `dpc_dfe_documento` a `dpc_dfe_nota` por `d.cod_dfe_nota`, coluna que a tabela de documentos **não tem** (`ORA-00904`, HTTP 500). E a cópia **não conferia a empresa do usuário**. Agora delega a `SefazNfeRepository::xml`, que lê por `chave_nf` só das empresas liberadas. Nota só com resumo (`resNFe`) desabilita XML e DANFE com explicação.
 - **Exportar Excel:** `GET documentos-fiscais/exportar` — mesmo filtro e ordem da grade, sem paginação, **teto de 20.000 linhas** (a tela avisa se cortar; confirma acima de 5.000).
+
+## Eventos RTC e Relatório por item na tela de NF-e (card #3486, 16/12/2026)
+
+> Detalhe, travas e o que não foi testado: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md). Aqui, só o que a tela consome.
+
+**Metadados da listagem.** `SefazNfeRepository::metadadosListagem()` devolve, além de `pode_manifestar`, **`pode_eventos_rtc`** (o usuário tem a permissão `EVENTO_RTC`, vinda de `PERMISSOES_VALIDAS` da ApiDPC) e **`eventos_rtc_ativo`** (a trava global `dfe_evento_rtc_ativo` está em `S`). O botão só aparece com o primeiro (`pode_eventos_rtc`). O segundo viaja para a tela poder avisar "envio desligado" (comentário no código); 🟡 hoje o front lê só `pode_eventos_rtc`, e quem recusa com a trava em `N` é o servidor da ApiNFE.
+
+**Botão "Eventos RTC"** (`nfe/Main.vue`): `v-if="acoes.metadados.pode_eventos_rtc === true"`, habilitado com **exatamente uma** nota selecionada. Abre `ModalEventoRtc.vue` (abas **Enviar evento** e **Histórico**; `ModalConfirmarEventoRtc.vue` pede a confirmação) e `HistoricoEventosRtc.vue`. O `ModalDetalheNota.vue` ganhou o bloco "Eventos RTC enviados pela DPC".
+
+**Esse modal fala direto com a ApiNFE, não com a ApiDPC.** Rotas do grupo `dfe` da ApiNFE (token em query string, resposta com `mensagem`):
+
+| Rota | Método | Para quê |
+|---|---|---|
+| `dfe/evento-rtc/nota/{chave}` | GET | catálogo de eventos elegíveis para aquela nota e o histórico. **Não** exige a trava global, para a tela poder explicar por que está desligada |
+| `dfe/evento-rtc/enviar` | POST | valida, reserva a sequência, assina, envia e grava o retorno |
+| `dfe/evento-rtc/cancelar` | POST | cancela um evento aceito (110001) |
+
+Ordem das recusas no servidor: usuário → trava global → coerência de ambiente → permissão `EVENTO_RTC` e chave da empresa → validação no XSD → certificado → reserva → SEFAZ → grava o resultado.
+
+**Relatório Avançado, visão Nota ou Item.** Seletor no Relatório Avançado de NF-e (`:key="visao"` remonta a casca). A visão Item é outra família de rotas na **ApiDPC**, grupo `sefaz/documentos/nfe-item`: `/` (listagem), `/empresas`, `/fornecedores`, `/colunas` (GET e POST), `/ultima-consulta`, `/exportar`, `/valores-coluna`, `/modelos` (+ `/{id}`, POST e `/excluir`) e `/cfops`. Configuração no front (`configItem` em `Main.vue`): `idTela: "sefaz-nfe-item"`, `endpoint: "/documentos/nfe-item"`, tela `NFE_ITEM` (colunas guardadas como `NFE_ITEM_REL`), arquivo `nfe-item-sefaz-relatorio.xlsx`.
+
+Limites que a tela espelha da API (`modoItem.js` e `SefazNfeItemRepository`): **recorte obrigatório de até 31 dias, ou lista de chaves**, e **exportação de até 5.000 linhas** (env `SEFAZ_ITEM_MAX_DIAS_PERIODO` e `SEFAZ_ITEM_MAX_LINHAS_EXPORTACAO`). Sem a DDL do card (`ddl-a/` e `ddl-c/`, **não aplicadas**), salvar colunas e modelos na visão Item falha com `ORA-02290`.
 
 ## Queries de partida
 

@@ -556,6 +556,109 @@ qualquer processo, quando não temos o evento em mãos — é a chegada do XML
 completo (`procNFe`): antes da manifestação, o destinatário só recebe o resumo
 (`resNFe`, nota de rodapé 1 da mesma tabela).
 
+### Eventos RTC do destinatário (Reforma Tributária) — NT 2026.011
+
+> Documento da frente: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
+> Aqui só o que a **norma** diz. O que a DPC habilitou, e por quê, está lá.
+
+🟢 **Fonte única: NT 2026.011 v1.00** (Reforma Tributária — "Eventos RTC"; PDF em
+`.work-items/cards/3486-…/attachments/`, pasta **não versionada**). Tudo abaixo vem dela, com o item. Base de
+provedor **não** foi consultada e não substitui a NT. A NT 2025.002, que ela
+substitui em parte (item 1), **não foi lida** neste levantamento.
+
+**Quem autoriza** (item 2.1, p. 6): os eventos da NT são autorizados na **SVRS**,
+**exceto o 211122**, autorizado no **Ambiente Nacional** da NF-e. As URLs de
+homologação e produção ficam na aba Serviços do Portal Nacional.
+
+**Um evento por requisição** (item 2.2, p. 8): a NT diz que hoje um lote aceita até
+20 eventos, que isso gera perda de controle quando um é rejeitado, que o lote deve
+ser eliminado no futuro e que, para estes eventos, a orientação é **não compor lote**
+e enviar cada um individualmente.
+
+**Cronograma** (histórico da NT, p. 4):
+
+| Eventos | Implantação em teste | Implantação em produção |
+|---|---|---|
+| 211122, 211134, 412150, 412154 | **11/01/2027** | **18/01/2027** |
+| 112124, 112160, 211114, 211118, 211144, 211154, 211158, 211170, 211180, 211190 | **08/03/2027** | **05/04/2027** |
+
+🟡 A associação entre as datas e cada grupo foi lida de uma extração em texto do PDF
+(a tabela é de leiaute ambíguo ali); conferir no PDF antes de usar a data para
+decidir algo. Os eventos que **já existiam** (110001, 112110, 112130, 112150, 211110,
+211124, 211128, 211130, 211140, 211150, 212120) só tiveram campos e regras
+atualizados: a NT não lhes dá data de implantação própria.
+
+**Datas são de disponibilização.** Item 1 (p. 5): as datas da tabela dizem quando o
+serviço fica disponível, não necessariamente quando o evento passa a ser obrigatório.
+Item 2 (p. 5): pela EC 348, art. 348 §1º, a dispensa de recolhimento de IBS e CBS em
+2026 fica **condicionada ao cumprimento das obrigações acessórias**, e os eventos
+"devem ser registrados, a partir de janeiro/2026, sempre que a situação concreta
+exigir". Quem decide se um evento é devido a cada operação é o fiscal, não o motor.
+
+**Eventos em que o destinatário é o autor** (lista do item 2.1, pp. 6-7, e o item de
+cada evento):
+
+| Código | Evento | Autor (NT) | Modo | Cancelável | Item (p.) |
+|---|---|---|---|---|---|
+| `211110` | Apropriação de crédito presumido | Emitente (`tpNF=0`) ou Destinatário (`tpNF=1`) | incremental | **não** (erro: emitir 211118) | 2.10 (19) |
+| `211114` | Estorno de crédito presumido apropriado via nota | idem | incremental | **não** | 2.11 (22) |
+| `211118` | Estorno de crédito presumido apropriado via evento | idem | incremental | **não** | 2.12 (24) |
+| `211122` | Apropriação de crédito de CBS, bens recebidos em devolução de vendas anteriores a jan/2027 | idem | **não** incremental, **só um ativo** | **sim** | 2.13 (26) |
+| `211124` | Perecimento, perda, roubo ou furto no transporte contratado pelo adquirente | Destinatário, em nota de saída | incremental | **sim** | 2.14 (28) |
+| `211128` | Aceite de débito, por nota de crédito | Destinatário | substitutivo | **não** | 2.15 (29) |
+| `211130` | Imobilização de item | Destinatário (adquirente) | incremental | **sim** | 2.16 (30) |
+| `211134` | Aceite de crédito, por nota de débito | Destinatário | substitutivo | **não** (exigido para nota de débito tipo 09, retorno por recusa parcial) | 2.17 (32) |
+| `211140` | Apropriação de crédito de combustível | Destinatário (cadeia de combustíveis) | incremental | **não** (erro: emitir 211144) | 2.18 (33) |
+| `211144` | Estorno de apropriação de crédito de combustível | Destinatário | incremental | **não** | 2.19 (35) |
+| `211150` | Apropriação de crédito para bens e serviços que dependem de atividade do adquirente | Destinatário (adquirente) | incremental | **não** | 2.20 (36) |
+| `211154` | Estorno do anterior (apropriado por solicitação) | Destinatário | incremental | **não** | 2.21 (38) |
+| `211158` | Estorno do anterior (apropriado automaticamente) | Destinatário | incremental | **sim** | 2.22 (39) |
+| `211170` | IBS sobre entrada de bem em área incentivada | Destinatário | incremental | **sim** | 2.23 (40) |
+| `211180` | Percentuais de participação na aquisição de consórcio | Destinatário | substitutivo | **não** | 2.24 (42) |
+| `211190` | Estorno de crédito (genérico) | Destinatário | incremental | **sim** | 2.25 (43) |
+| `110001` | **Cancelamento de evento** | o **mesmo autor** do evento cancelado | — | — | 2.32 (51-53) |
+
+Fora desta tabela, de propósito: os eventos do **emitente** (112120, 112124, 112130,
+112140, 112150, 112160), do **fisco** (412xxx), da **sucessão** (212110, 212120) e o
+112110, que a NT só libera em produção a partir de 2028 (pp. 8-9).
+
+**Regras de autor** (rejeições citadas nos itens): `tpAutor=2` (destinatário) exige
+que o CNPJ/CPF do autor seja o do destinatário da NF-e (**575**); autor incompatível
+com a operação, conforme o `tpNF` e o item do evento, dá **1347**. O destinatário usa
+`tpAutor=2`.
+
+**Regras que a NT amarra a evento específico** (🟢 no item de cada um):
+
+- **211122** (item 2.13, p. 26): rejeições 575, 1347, 1353, 1355, 1360, 1361 e 825.
+  A NF-e tem de ser `finNFe=4` (devolução), ou nota de crédito tipo 03 (recusa total)
+  ou 06 (recusa parcial), ou nota de débito tipo 09 (recusa parcial), senão **1353**.
+  NF-e emitida há mais de 5 anos: **1360**. Nota referenciada na devolução ou recusa
+  com ano de emissão igual ou maior que 2027: **1361**. Só um evento ativo por nota
+  (**825**): se já existir outro, ele precisa estar cancelado (com o 110001
+  correspondente).
+- **211128** (item 2.15, p. 29): **1353** se a nota não for nota de crédito tipo 01
+  (multa e juros) ou 04 (redução de valores ou quantidades).
+- **211134** (item 2.17, p. 32): **1353** se a nota não for nota de débito tipo 09
+  (retorno por recusa parcial).
+- **211140** (item 2.18, p. 33) e **211144** (item 2.19, p. 35): valor de IBS maior que
+  zero com `dhEvento` anterior a 2029 é rejeitado (**1357**).
+- **211170** (item 2.23, p. 40): rejeição **1354** (evento não disponível) com
+  `dhEvento` anterior a 2029.
+
+**Cancelamento — evento 110001** (item 2.32, pp. 51-53):
+
+- Só cancela os eventos que a NT marca como canceláveis. A lista da p. 53 é: 112120,
+  112124, 112130, 112140, 112160, 211122, 211124, 211130, 211158, 211170, 211190,
+  412150 e 412154.
+- O órgão que autoriza depende do alvo: **1355** quando se cancela o **211122**
+  (Ambiente Nacional); **1356** para os demais (SVRS). Outras rejeições do item: 459,
+  1113, 1178, 460 e 573.
+- 🟡 **O campo `nSeqEvento` do 110001.** O item 2.32.1 (P15, p. 52) o descreve como o
+  número de sequência **do evento a ser cancelado**, e as regras 1P06-10 e 2P06-10
+  (p. 53) seguem o mesmo sentido. O código da DPC usa a **sequência própria do
+  110001**. Pode divergir, e só a homologação confirma. Ver
+  [15 §7](15_reforma-tributaria-card-3486.md#7-riscos-e-pendências), pendência 7.
+
 ## 9. Particularidades de layout que já custaram diagnóstico
 
 | Achado | Detalhe | Grau |

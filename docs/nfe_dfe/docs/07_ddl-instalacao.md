@@ -23,6 +23,8 @@ Reescrito em **13/10/2026**: o que eram 17 arquivos acumulados (14 blocos, de 02
 
 **Instalar:** `01` → `02` → `03`; depois `04`. **Desfazer:** `02_99` → `01_99` → `03_99`.
 
+🟡 **Existem scripts de DDL fora desta tabela**, do card #3486 (eventos RTC e relatório por item), **não aplicados em banco algum** e ainda não incorporados: ver [Scripts do card 3486](#scripts-do-card-3486-reforma-tributária-fora-do-layout-por-enquanto), mais abaixo.
+
 Dado e valor que só existem na base de **teste** (estabelecimentos, as empresas 20/29/30 com o certificado, `dfe_conexao_erp` e `dfe_replicacao_prd`) ficam em **`scripts/homolog/`**; operação recorrente (pausar e retomar empresas) em **`scripts/operacao/`**. Nada disso entra numa instalação de produção, onde os dados vêm da replicação (`dfe:replicar`). A ordem para um ambiente novo, e o que foi feito na produção em 13/10/2026, estão em [`scripts/producao/LEIA_instalar_em_producao.md`](../scripts/producao/LEIA_instalar_em_producao.md).
 
 ### Como o arquivo é convergente
@@ -85,6 +87,28 @@ dev.cmd dfe:replicar --estrutura        # homolog (origem) x o destino configura
 Falso positivo que vale conhecer: `DPCI_DFE_EXECUCAO_CURSOR` aparece no dicionário como `(cod_dfe_cursor, SYS_NC00016$ desc)`. Não é divergência: é como o Oracle guarda índice descendente (coluna virtual oculta; o índice é `FUNCTION-BASED` com a expressão `"DTA_INICIO"`).
 
 ---
+
+## Scripts do card 3486 (Reforma Tributária), fora do layout por enquanto
+
+> 🟡 **Estado em 16/12/2026: entregues, ainda não rodados.** **Nenhum foi aplicado** em banco algum (nem `oracle_tst`, nem a beta, nem produção). Frente completa: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
+
+Moram na pasta do card, `.work-items/cards/3486-dpc-novos-eventos-nf-e-reforma-tributaria/` (**pasta não versionada**: `.work-items/` está no `.gitignore`). Todos `_dbeaver.sql`, em CRLF, com o estado esperado antes e depois no cabeçalho de cada um.
+
+| Pasta | Script | O que faz | Frente |
+|---|---|---|---|
+| `ddl-a/` | `01_tabela_evento_rtc` | cria `poseidon.dpc_dfe_evento_rtc` (trilha dos eventos RTC; ver [04](04_dados-tabelas.md)) | A |
+| `ddl-a/` | `02_permissao_e_flag_evento_rtc` | `DPC_DFE_USUARIO_PERMISSAO_CK1` passa a aceitar `EVENTO_RTC`; `dpc_dfe_empresa.status_evento_rtc` + `DPC_DFE_EMPRESA_CK5` | A |
+| `ddl-a/` | `03_parametros_evento_rtc` | `dfe_evento_rtc_ativo` = `N` em `DPC_PARAMETRO` (não liga nada) | A |
+| `ddl-a/` | `04_validacao_evento_rtc` | só leitura | A |
+| `ddl-a/rollback/` | `01_99`, `02_99`, `03_99` | desfazem os três (o `DROP` da tabela e o `DROP COLUMN` ficam comentados) | A |
+| `ddl-c/` | `01_ck_item` | `DPC_DFE_USUARIO_COLUNA_CK1` aceita `NFE_ITEM_REL`; `DPC_DFE_USUARIO_MODELO_CK1` aceita `NFE_ITEM` | C |
+| `ddl-c/` | `01_01_validacao_ck_item`, `01_99_rollback_ck_item` | validação e rollback | C |
+
+**Sem estes scripts o sistema não quebra:** o envio de evento RTC recusa com "DDL pendente"; a visão por item lista e exporta, mas **salvar colunas e modelos** devolve `ORA-02290`.
+
+> ⚠️ **Pendência explícita: incorporar aos instaladores convergentes.** A regra deste documento é a de que **não existe script de alteração**: tabela, coluna e constraint novas entram **no instalador convergente**. Por isso, quando os scripts do card forem aplicados, é preciso **reescrevê-los dentro de** `scripts/ddl/02_estrutura_telas` (CHECKs de permissão, coluna e modelo; `status_evento_rtc`; a tabela `dpc_dfe_evento_rtc`: em qual dos dois instaladores entra é decisão da incorporação), `03_parametros` (`dfe_evento_rtc_ativo`), `04_validacao` e `rollback/`, **e atualizar as contagens** (11 parâmetros; 17 e 6 tabelas) deste documento, do [catálogo](09_catalogo-scripts.md) e do [04](04_dados-tabelas.md). Foi **deliberadamente deixado para depois**, por decisão do Joabe (nada copiado para `scripts/ddl/` nesta entrega).
+>
+> Regras que valem quando for aplicar: em **produção só fora do horário de trabalho**; a CHECK de permissão é trocada criando a nova, apagando a antiga e renomeando, para a tabela nunca ficar sem restrição.
 
 ## De onde veio o que está nos instaladores
 

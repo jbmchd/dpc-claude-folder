@@ -115,8 +115,35 @@ Isso é o comportamento correto — retentar em loop um documento que falha por 
   `status_manif_auto_confirmacao`) exigem decisão humana por empresa, e a
   Confirmação automática tem ainda uma terceira trava
   (`dta_inicio_manif_auto_conf`, para não alcançar o backlog anterior).
+- **Eventos RTC do destinatário (Reforma Tributária)** — só **manuais**, um clique
+  por evento, por decisão do Joabe (card #3486). Não existe comando, nem agendamento,
+  nem fila. Ver abaixo.
 - **Ativar um fluxo** — depende da janela de corte da Qive.
 - **Normalização de MDF-e** — a captura funciona, o parser não existe; cai em `IGNORADO`.
+
+### Eventos RTC (card #3486): manual, sem comando, sem mudança no motor
+
+> Frente completa: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
+
+- **Nenhum comando Artisan novo e nenhuma linha nova no agendador.** Confirmado em
+  16/12/2026: não há referência a RTC em `ApiNFE/app/Console/`; o envio nasce só nas
+  rotas `dfe/evento-rtc/*` (ver [05](05_dados-consumo-frontend.md)), atrás de um usuário
+  logado. O `dfe:ingerir`, o `dfe:normalizar`, o `dfe:conciliar`, o `dfe:manifestar` e
+  o `dfe:monitorar` **não mudaram**.
+- **Três travas, todas "desligado" por padrão**, e todas recusam **antes** de tocar a SEFAZ:
+  a **global** `dfe_evento_rtc_ativo` (linha de `DPC_PARAMETRO`, nasce `N`; só o valor
+  `S` liga), a **da empresa** `dpc_dfe_empresa.status_evento_rtc` (nasce `N`) e a
+  **permissão** `EVENTO_RTC` do usuário. Há ainda a coerência de ambiente: banco
+  `oracle_tst` só com `TIPO_AMBIENTE=2` (homologação), `oracle` só com `1`; o par
+  trocado é recusado.
+- **Ligar a trava global é decisão humana**, como a tranca do `dfe:manifestar`. As
+  três DDLs do card **não foram aplicadas** em banco algum
+  ([07](07_ddl-instalacao.md#scripts-do-card-3486-reforma-tributária-fora-do-layout-por-enquanto)), então
+  hoje o envio recusa com "DDL pendente".
+- Para desligar tudo de novo: `dfe_evento_rtc_ativo` volta a `N`. Não há processo para parar.
+- 🟡 **Não foi testado** com a SEFAZ: nenhum evento RTC foi enviado, nem em
+  homologação (os eventos novos só entram em homologação a partir de 11/01/2027,
+  NT 2026.011).
 
 ### E hoje, está ligado?
 

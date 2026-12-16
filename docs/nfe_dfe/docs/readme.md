@@ -37,6 +37,7 @@ e NFS-e de entrada direto da SEFAZ (`DistDFe`) e do ADN Nacional, dentro da
 | A **tela de monitoramento** (5 abas: Visão geral, Captura, Documentos, Manifestação, Conciliação — ver §0) | [13_tela-monitor-dfe.md](13_tela-monitor-dfe.md) |
 | A **decisão de negócio** sobre a Qive | [01_decisao-qive.md](01_decisao-qive.md) |
 | **Conciliar com o ERP** — frente em andamento, documentada à parte | [14_conciliacao-erp.md](14_conciliacao-erp.md) 🚧 |
+| **Reforma Tributária (card #3486)** — eventos RTC do destinatário, DANFE RTC e Relatório Avançado por item; o que foi entregue, as travas e o que **não** foi testado | [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md) |
 
 O **número no nome é a ordem sugerida de leitura**, de quem chega agora: por que o
 motor existe, o comportamento da SEFAZ, o desenho, os dados, como operar, como
@@ -153,9 +154,14 @@ workspace/
 ├── ApiDPC/app/Repositories/SefazNfeRepository.php    ┐
 ├── ApiDPC/app/Repositories/SefazCteRepository.php    │ as 3 familias
 ├── ApiDPC/app/Repositories/SefazNfseRepository.php   ┘
+├── ApiNFE/app/Support/EventoRtc/            catálogo dos eventos RTC (card #3486)
+├── ApiNFE/app/Repositories/DfeEventoRtc*.php        eventos RTC: trava, validação, trilha, SEFAZ
+├── ApiNFE/app/Http/Controllers/DfeEventoRtcController.php    rotas dfe/evento-rtc/*
+├── ApiNFE/app/Support/SpedDa/ · ApiDPC/app/Support/SpedDa/   DANFE RTC (espelho do sped-da)
+├── ApiDPC/app/Repositories/SefazNfeItemRepository.php        Relatório Avançado por item
 ├── DPC/src/app/sefaz/monitor/               a tela de monitoramento
 ├── DPC/src/app/sefaz/documentos/comum/      a casca no front
-├── DPC/src/app/sefaz/documentos/nfe/        tela de NF-e
+├── DPC/src/app/sefaz/documentos/nfe/        tela de NF-e (+ visão Item e modal de eventos RTC)
 ├── DPC/src/app/sefaz/documentos/cte/        tela de CT-e
 ├── DPC/src/app/sefaz/documentos/nfse/       tela de NFS-e
 │
@@ -175,7 +181,8 @@ workspace/
     │   ├── 11_registro-alteracoes-tst.md
     │   ├── 12_sefaz-656-consumo-indevido.md
     │   ├── 13_tela-monitor-dfe.md
-    │   └── 14_conciliacao-erp.md                frente aberta, à parte
+    │   ├── 14_conciliacao-erp.md                frente aberta, à parte
+    │   └── 15_reforma-tributaria-card-3486.md   eventos RTC, DANFE RTC e relatório por item
     │
     ├── itens/                               o que NAO e versionado
     │   ├── *.pfx                            os dois certificados A1
@@ -212,6 +219,7 @@ Arquitetura da ApiNFE como um todo (não só o DFe):
 | `dfe:replicar` | **agendado desde 07/10/2026, mas desligado** (`dfe_replicacao_prd` não existe ainda na homolog = off): a cada 5 min copia o motor da homolog para a produção até o motor subir lá; `--reconciliar` às 3h. Carga inicial em produção **só com autorização explícita**. Ver [06_operacao-comandos.md](06_operacao-comandos.md#dfereplicar) |
 | `dfe:manifestar` | **agendado desde 24/09/2026** (Fases 2 e 3): `--evento=210210 --auto --confirmar` nos minutos `7,37`, `--evento=210200 --auto --confirmar` no minuto `22`, ambos com a janela noturna 22h-06h. Não manifesta nada sozinho hoje: as 15 empresas estão com `status_manifestar='N'` e as duas flags de automação em `'N'`. Endpoint manual `POST dfe/manifestar` (Fase 4) também existe, atrás da permissão `MANIFESTAR` (ninguém tem ainda). Ver [06_operacao-comandos.md](06_operacao-comandos.md) |
 | Teste de volume (empresa 30) | **adiado, sem data.** Fluxos `NFE` e `CTE` pausados e acumulando atraso de propósito — ver [03_conhecimento-motor.md](03_conhecimento-motor.md) |
+| Reforma Tributária (card #3486), 16/12/2026 | **entregue na branch; nada aplicado em banco algum.** Eventos RTC do destinatário (manuais, atrás da permissão `EVENTO_RTC`, da chave por empresa e da trava global `dfe_evento_rtc_ativo`, que nasce `N`), DANFE RTC e relatório por item. Os scripts de DDL do card ficam em `.work-items/` e **ainda não** foram incorporados a `scripts/ddl/`. Nenhum evento foi enviado à SEFAZ, nem em homologação. O motor de captura não mudou. Ver [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md) |
 
 Itens abertos, com o porquê de cada um:
 [03_conhecimento-motor.md §8](03_conhecimento-motor.md).
