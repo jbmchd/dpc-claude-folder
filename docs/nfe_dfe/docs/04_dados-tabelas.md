@@ -392,7 +392,7 @@ As recusadas na entrada (fora do prazo, já manifestadas, já na fila, sem acess
 | `cod_dfe_evento_rtc` | PK (`DPC_DFE_EVENTO_RTC_PK`), identity |
 | `UK1` `(chave_nf, cod_tipo_evento, nro_seq_evento)` | o banco é a última barreira contra o mesmo evento duas vezes, como na manifestação |
 | `cod_dfe_nota` (FK1), `cod_dfe_empresa` (FK2) | a nota da empresa destinatária e a empresa dona do certificado que enviou |
-| `chave_nf`, `cod_tipo_evento`, `nro_seq_evento` | chave copiada (consulta sem join), `tpEvento` (211122 … 211150 ou **110001**) e `nSeqEvento` de 1 a 99. 🟡 No 110001 a coluna guarda a sequência **do próprio 110001**; ver [15 §7](15_reforma-tributaria-card-3486.md#7-riscos-e-pendências), pendência 7 |
+| `chave_nf`, `cod_tipo_evento`, `nro_seq_evento` | chave copiada (consulta sem join), `tpEvento` (211122 … 211150 ou **110001**) e `nSeqEvento` de 1 a 99. No 110001 a coluna é um **contador interno da trilha** (respeita a UK); o `nSeqEvento` enviado à SEFAZ é a sequência do evento cancelado (NT 2026.011, item 2.32.1 P15); ver [15 §7](15_reforma-tributaria-card-3486.md#7-riscos-e-pendências), pendência 7 |
 | `usuario` | login de quem mandou |
 | `status_envio` (`CK1`) | `P` reservada antes de falar com a SEFAZ · `E` aceito · `F` recusado ou sem retorno · `C` aceito e depois cancelado |
 | `cod_status_retorno`, `dsc_status_retorno`, `nro_protocolo`, `dta_registro_evento` | `cStat`, `xMotivo`, `nProt` e `dhRegEvento` devolvidos pela SEFAZ (135 e 136 = registrado) |

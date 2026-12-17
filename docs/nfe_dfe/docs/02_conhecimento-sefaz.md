@@ -653,11 +653,13 @@ com a operação, conforme o `tpNF` e o item do evento, dá **1347**. O destinat
 - O órgão que autoriza depende do alvo: **1355** quando se cancela o **211122**
   (Ambiente Nacional); **1356** para os demais (SVRS). Outras rejeições do item: 459,
   1113, 1178, 460 e 573.
-- 🟡 **O campo `nSeqEvento` do 110001.** O item 2.32.1 (P15, p. 52) o descreve como o
-  número de sequência **do evento a ser cancelado**, e as regras 1P06-10 e 2P06-10
-  (p. 53) seguem o mesmo sentido. O código da DPC usa a **sequência própria do
-  110001**. Pode divergir, e só a homologação confirma. Ver
-  [15 §7](15_reforma-tributaria-card-3486.md#7-riscos-e-pendências), pendência 7.
+- 🟢 **O campo `nSeqEvento` do 110001** é o número de sequência **do evento a ser
+  cancelado** (item 2.32.1, P15, p. 52). As regras 1P06-10 (459) e 2P06-10 (573,
+  duplicidade) buscam o evento por chave + `tpEventoAut` + `nSeqEvento` (p. 53).
+  **Corrigido no ApiNFE** (17/12/2026): o código enviava a sequência do próprio 110001.
+  🟡 O `Id` (`ID110001` + chave + seq) repete quando dois eventos de tipos diferentes
+  têm a mesma sequência; a NT distingue pelo `tpEventoAut`, mas só a homologação
+  confirma. Ver [15 §7](15_reforma-tributaria-card-3486.md#7-riscos-e-pendências), pendência 7.
 
 ## 9. Particularidades de layout que já custaram diagnóstico
 
