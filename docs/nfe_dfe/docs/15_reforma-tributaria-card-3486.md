@@ -2,7 +2,7 @@
 
 > **Criado em 16/12/2026.** É a central, dentro do hub, do que o card #3486 entregou: três frentes na mesma tarefa e na mesma branch, `feature/dfe-documentos-fiscais`, nos três repositórios (ApiNFE, ApiDPC, DPC).
 >
-> **Estado em 17/12/2026:** tudo **commitado** na branch (hashes abaixo); **DDL (`ddl-a/` e `ddl-c/`) aplicada e validada no `oracle_tst` e na PRODUÇÃO (`dpcdb1`) em 17/12/2026** (produção às 14:26; beta: não conferida); **nada transmitido à SEFAZ**; PRs abertos em 17/12/2026 (links em §7). Todo teste foi na base de teste (`oracle_tst`) e, onde houve rede, sem enviar evento. O que o teste de navegador com a DDL confirmou e o que segue sem teste: §3.8.
+> **Estado em 17/12/2026:** tudo **commitado** na branch (hashes abaixo); **DDL (`ddl-a/` e `ddl-c/`) aplicada e validada no `oracle_tst` e na PRODUÇÃO (`dpcdb1`) em 17/12/2026** (produção às 14:26; beta: não conferida); **nada transmitido à SEFAZ**; PRs abertos **e já mergeados** em 17/12/2026, 18:09 UTC (links em §7); regressão das telas antigas: §9. Todo teste foi na base de teste (`oracle_tst`) e, onde houve rede, sem enviar evento. O que o teste de navegador com a DDL confirmou e o que segue sem teste: §3.8.
 >
 > **Como ler as marcas.** São as de sempre do hub (ver [02_conhecimento-sefaz.md](02_conhecimento-sefaz.md)): 🟢 normativo (**só com a NT e o item**; base de provedor não substitui a NT) · 🔵 medido (com data) · 🟡 hipótese · 🔴 derrubado. Nome de arquivo, classe, rota, coluna e parâmetro foram **conferidos no código e na DDL em 16/12/2026** e não levam marca. Domínio fiscal **não** usa Context7.
 >
@@ -400,7 +400,7 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 
 ## 7. Riscos e pendências
 
-**PRs abertos em 17/12/2026** (base `master`, branch `feature/dfe-documentos-fiscais`, todos `MERGEABLE`/`CLEAN`): [ApiDPC #1242](https://github.com/dpcdistribuidor/ApiDPC/pull/1242), [ApiNFE #24](https://github.com/dpcdistribuidor/ApiNFE/pull/24) e [DPC #1457](https://github.com/dpcdistribuidor/DPC/pull/1457). Publicar nesta ordem: APIs, depois o front; o deploy do ApiNFE exige `composer install` (o `sped-nfe` segue fixado em `6996df84` por não haver tag nova).
+**PRs abertos e mergeados em 17/12/2026** (18:09 UTC; base `master`, branch `feature/dfe-documentos-fiscais`, todos `MERGEABLE`/`CLEAN`): [ApiDPC #1242](https://github.com/dpcdistribuidor/ApiDPC/pull/1242), [ApiNFE #24](https://github.com/dpcdistribuidor/ApiNFE/pull/24) e [DPC #1457](https://github.com/dpcdistribuidor/DPC/pull/1457). Publicar nesta ordem: APIs, depois o front; o deploy do ApiNFE exige `composer install` (o `sped-nfe` segue fixado em `6996df84` por não haver tag nova).
 
 | # | Pendência | Estado |
 |---|---|---|
@@ -430,6 +430,47 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 4. Validar com o Sérgio/fiscal os padrões C1–C4 e os pontos abertos do DANFE.
 5. Quando as DDL forem aplicadas: incorporar aos convergentes (§6) e atualizar [04](04_dados-tabelas.md), [07](07_ddl-instalacao.md) e [09](09_catalogo-scripts.md).
 6. Fase 2 (automação configurável, §3.9): só depois do envio manual estabilizado e de decidir A8.
+
+
+## 9. Regressão das telas que já existiam (antes × depois, 17/12/2026, só `oracle_tst`)
+
+🔵 **Objetivo:** conferir que o card não mudou o que já funcionava. **Nada foi enviado à SEFAZ**: a ApiNFE (porta 8011) ficou bloqueada com 503 nos dois lados, e as duas ApiDPC rodaram forçadas para `oracle_tst`.
+
+**Como:** o "antes" é a base da branch (ApiDPC `40c16007`, DPC `ad9b7b6d`; cópias em `git worktree` fora dos repositórios, já removidas). O "depois" é a branch do card (ApiDPC `1cad747d`, DPC `04c591083`). As mesmas requisições e o mesmo roteiro de navegador rodaram nos dois lados, e as respostas e o que a tela mostrou foram comparados.
+
+### 9.1 APIs: 34 requisições, 33 idênticas
+
+| Grupo | O que foi comparado | Resultado |
+|---|---|---|
+| Listagem de NF-e | base, `offset`, empresa, situação, faixa de valor, busca textual, CFOPs (array e lista), manifestação, papel, status de recebimento, 7 dias | idênticas (a única diferença são as 2 chaves novas `pode_eventos_rtc` e `eventos_rtc_ativo`, ignoradas na comparação por serem esperadas) |
+| NF-e, demais rotas | exportar CSV, chaves, valores por coluna, detalhe (2 notas), XML, CC-e, colunas, empresas, modelos, CFOPs, última consulta | idênticas |
+| CT-e e NFS-e | listagem, exportar CSV, colunas, modelos | idênticas |
+| DANFE (PDF) | 2 notas | nota **sem** IBS/CBS/IS: idêntica. Nota **com** IBS/CBS: **diferente, como previsto** (sai no leiaute novo da NT 2026.010) |
+
+### 9.2 Navegador: 4 telas
+
+| Tela | Resultado |
+|---|---|
+| Documentos NF-e (`/sefaz/documentos/nfe`) | **Sem diferenças**: período padrão "Últimos 90 dias" e as mesmas 5 opções, 25 linhas, 125 colunas, 7 botões, modal de filtros com os mesmos 13 campos e rótulos ("Valor a partir de", "Valor até", "CFOPs"), mesmas requisições, **nenhuma chamada a `evento-rtc`** |
+| CT-e (`/sefaz/documentos/cte`) | **Sem diferenças** (25 linhas, 28 colunas, 6 botões) |
+| NFS-e (`/sefaz/documentos/nfse`) | **Sem diferenças** (25 linhas, 13 colunas, 5 botões); só o texto do caminho nos erros de console, provocados pelo bloqueio da ApiNFE |
+| Relatório Avançado NF-e (`/sefaz/relatorios-avancados/nfe`) | **Uma diferença, a esperada**: o seletor novo "Nota \| Item"; o resto igual |
+
+### 9.3 Conclusão
+
+Só mudaram duas coisas no que já existia, ambas previstas: (1) o **DANFE de nota com tributos novos** (IBS, CBS ou IS), que sai no leiaute da NT 2026.010; (2) o **seletor "Nota | Item"** no Relatório Avançado. As telas e rotas antigas ficaram iguais nos pontos comparados.
+
+### 9.4 O que **não** foi coberto
+
+- 🔴 **Detalhe da nota com documento completo:** as 2 notas abertas mostraram "XML completo indisponível", e o quadro do PDF teve de ser removido no teste (o visualizador de PDF faz o Chrome soltar o depurador). As abas e seções do `ModalDetalheNota` com documento completo **não foram comparadas**. A parte nova do modal só aparece com a permissão `EVENTO_RTC` (usuário do teste não a tinha), e sem ela não houve requisição extra.
+- 🔴 **Ações que gravam ou geram arquivo:** salvar colunas ou modelos, abrir um modelo salvo, manifestar, ZIP e envio de e-mail. A leitura de colunas e modelos pela API deu igual.
+- 🔴 **Relatório Avançado:** "Pré-visualizar busca" não foi clicado (a listagem equivalente por API é igual).
+- 🔴 **Janelas e telas:** NF-e com janela de 3 dias (15 a 17/12) e CT-e e NFS-e com 30 dias, em vez dos 90 dias padrão (lentos na base de teste); o painel "Documentos Fiscais" (`/sefaz/documentos-fiscais`) não foi testado, porque o card não o tocou.
+- 🔴 **ApiNFE:** o salto do `sped-nfe` da v5.2.6 para o commit `6996df84` (123 commits) não foi exercitado contra a SEFAZ. O que o código antigo usa é a classe `Tools` (`sefazDistDFe`, `sefazDownload`, `sefazManifesta`, `sefazManifestaLote`, `sefazCadastro`) com os leiautes `PL_009_V4`; na comparação de código entre as duas versões, `schemes/PL_009_V4` não mudou e `Tools` só ganhou eventos novos no mapa. Os testes do ApiNFE (85) são offline. Acompanhar o primeiro ciclo do motor DFe após o deploy.
+
+### 9.5 Observação do método
+
+O primeiro "antes" estava errado: o `vendor` ligado por junction fazia o autoload do Composer carregar o `app/` do repositório atual, e a API devolvia os campos novos. Foi percebido por `pode_eventos_rtc` aparecer no "antes"; o `vendor` da cópia foi refeito com autoloader próprio (só os pacotes por junction) e **toda** a comparação das APIs foi repetida.
 
 ---
 
