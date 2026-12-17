@@ -400,7 +400,7 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 
 | # | Pendência | Estado |
 |---|---|---|
-| 1 | **DDL não aplicada** em nenhum banco (`ddl-a/`, `ddl-c/`); incorporação aos convergentes (§6) | ⏳ Joabe revisa e aplica em `oracle_tst` **fora do horário de trabalho**; depois `04_validacao_evento_rtc` |
+| 1 | **DDL não aplicada** em nenhum banco (`ddl-a/`, `ddl-c/`); incorporação aos convergentes (§6) | ⏳ Joabe revisa e aplica em `oracle_tst` (a qualquer hora; o horário só vale para **produção**); depois `04_validacao_evento_rtc` |
 | 2 | **`sped-nfe` em `dev-master`** fixado em commit (§3.7): a `v5.2.12` ainda não serve (5 de 7 eventos); manter o `6996df84` até sair tag nova e conferir de novo antes do PR; regressão do motor **só estática** | ⏳ D2 |
 | 3 | **A8 — sobreposição com o Painel de Eventos NF-e da Consinco:** o PEF 26.01/26.07 também envia eventos de destinatário (o 211130, manual e com parâmetro automático). Risco de **duplicidade**; definir **um dono por evento** (DPC ou Consinco) antes de ligar a trava. Confirmar a versão do C5 e se o PEF está habilitado | ⏳ aberta; **não bloqueia** (a trava nasce `N`) |
 | 4 | **Resposta do fiscal** sobre `tpNFCredito`/`tpNFDebito` (a DPC guarda a finalidade, `dpc_dfe_nota.cod_finalidade`, mas **não** há coluna para `tpNFCredito`/`tpNFDebito`, conforme o DDL do motor) e sobre `cCredPres` (A5). Por ora a **SEFAZ confere** o tipo (rejeição 1353) | ⏳ |
@@ -420,7 +420,7 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 
 ## 8. Próximos passos
 
-1. O Joabe revisa a DDL em `ddl-a/` e `ddl-c/` e aplica em `oracle_tst` **fora do horário de trabalho**; rodar `04_validacao_evento_rtc`.
+1. O Joabe revisa a DDL em `ddl-a/` e `ddl-c/` e aplica em `oracle_tst` (a qualquer hora; a restrição de horário é só para **produção**); rodar `04_validacao_evento_rtc`.
 2. Com a DDL em teste: conceder `EVENTO_RTC` a um usuário de teste, ligar `status_evento_rtc = 'S'` numa empresa de teste e repetir o teste do navegador (histórico, cancelamento, gravação da trilha, salvar colunas e modelos da visão Item). Para o envio real: `dfe_evento_rtc_ativo = 'S'` **e** `TIPO_AMBIENTE=2` na ApiNFE — e só a partir de **11/01/2027**.
 3. Antes do PR: trocar o commit fixado da `sped-nfe` pela **tag**; decidir A8 (dono por evento) antes de ligar a trava; obter a NT 2025.002 e a resposta do fiscal; conferir na homologação a pendência 7 (cancelamento, já corrigida no código).
 4. Validar com o Sérgio/fiscal os padrões C1–C4 e os pontos abertos do DANFE.
