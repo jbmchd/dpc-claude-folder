@@ -2,7 +2,7 @@
 
 > **Criado em 16/12/2026.** É a central, dentro do hub, do que o card #3486 entregou: três frentes na mesma tarefa e na mesma branch, `feature/dfe-documentos-fiscais`, nos três repositórios (ApiNFE, ApiDPC, DPC).
 >
-> **Estado em 16/12/2026:** tudo **commitado** na branch (hashes abaixo); **nenhuma DDL aplicada em banco nenhum**; **nada transmitido à SEFAZ**; nenhum PR aberto por esta tarefa. Todo teste foi na base de teste (`oracle_tst`) e, onde houve rede, sem enviar evento.
+> **Estado em 17/12/2026:** tudo **commitado** na branch (hashes abaixo); **DDL (`ddl-a/` e `ddl-c/`) aplicada e validada só no `oracle_tst`** em 17/12/2026 (beta e produção: **não aplicada**); **nada transmitido à SEFAZ**; nenhum PR aberto por esta tarefa. Todo teste foi na base de teste (`oracle_tst`) e, onde houve rede, sem enviar evento. O que o teste de navegador com a DDL confirmou e o que segue sem teste: §3.8.
 >
 > **Como ler as marcas.** São as de sempre do hub (ver [02_conhecimento-sefaz.md](02_conhecimento-sefaz.md)): 🟢 normativo (**só com a NT e o item**; base de provedor não substitui a NT) · 🔵 medido (com data) · 🟡 hipótese · 🔴 derrubado. Nome de arquivo, classe, rota, coluna e parâmetro foram **conferidos no código e na DDL em 16/12/2026** e não levam marca. Domínio fiscal **não** usa Context7.
 >
@@ -53,7 +53,7 @@ flowchart LR
 | Id | Decisão | Efeito |
 |---|---|---|
 | — | Três assuntos, **uma branch** `feature/dfe-documentos-fiscais` com o mesmo nome nos três repositórios | convenção do hub ([readme.md](readme.md#onde-o-código-vive)) |
-| — | **Tudo na base de teste** e, na SEFAZ, em homologação; nada em produção nem na beta | scripts de DDL entregues na pasta do card (**não versionada**, §6), **não aplicados** |
+| — | **Tudo na base de teste** e, na SEFAZ, em homologação; nada em produção nem na beta | scripts de DDL **aplicados e validados só no `oracle_tst`** em 17/12/2026 (beta e produção: não) e versionados em `scripts/ddl/card-3486/` (§6) |
 | — | **Eventos manuais**, sem automação: nenhum comando agendado, nenhum disparo depois da entrada no ERP | ver [06_operacao-comandos.md](06_operacao-comandos.md); a fase 2 está em §3.9 |
 | — | **Campos em branco**: todo campo que o usuário preenche nasce vazio; nada vem da nota, do item ou de evento anterior | o catálogo não tem valor padrão (um teste garante); o item aparece só como **leitura** |
 | D1 | Prazo de entrega: ignorado | — |
@@ -169,7 +169,7 @@ O "(indisponível)" do select do modal significa **não elegível para aquela no
 
 **Vigência por ambiente.** O catálogo só tem data para os dois eventos do primeiro grupo da NT (211122 e 211134: 11/01/2027 e 18/01/2027); os do segundo grupo (08/03/2027 e 05/04/2027) estão todos indisponíveis. Os eventos **já existentes** (211124, 211128, 211130, 211140, 211150) ficaram **sem data**: a data em que passaram a existir veio da NT 2025.002, **não lida**. 🟡
 
-### 3.5 Banco (DDL **entregue, não aplicada**)
+### 3.5 Banco (DDL aplicada e validada no `oracle_tst` em 17/12/2026; beta e produção **não**)
 
 Scripts em `ddl-a/` do card (CRLF, statements avulsos para o DBeaver, cabeçalho com estado antes/depois). **Em produção só fora do horário de trabalho.**
 
@@ -181,7 +181,7 @@ Scripts em `ddl-a/` do card (CRLF, statements avulsos para o DBeaver, cabeçalho
 | `04_validacao_evento_rtc_dbeaver.sql` | só `SELECT`; o esperado antes e depois está no cabeçalho |
 | `rollback/01_99 … 03_99` | desfazem; o `DROP` da tabela e o `DROP COLUMN` ficam comentados de propósito (perdem auditoria e configuração) |
 
-**O que depende da DDL:** gravar na trilha, histórico, flag por empresa, permissão `EVENTO_RTC` (conceder dá `ORA-02290` até a CHECK ser trocada) e o parâmetro da trava. **Sem a DDL o sistema recusa com mensagem clara ("DDL pendente") e nada quebra.** Detalhe da pendência de incorporação aos instaladores convergentes: §6.
+**O que depende da DDL:** gravar na trilha, histórico, flag por empresa, permissão `EVENTO_RTC` (conceder dá `ORA-02290` até a CHECK ser trocada) e o parâmetro da trava. **Sem a DDL o sistema recusa com mensagem clara ("DDL pendente") e nada quebra.** 🔵 **Aplicada em 17/12/2026 no `oracle_tst`** (instância `homolog`, estado inicial conferido contra o "antes" dos cabeçalhos, 01 a 03 e `ddl-c/01` sem erro; `ddl-a/04` e `ddl-c/01_01` rodados depois): tabela com PK, UK, 3 FKs, CK e 5 índices `VALID`; `DPC_DFE_USUARIO_PERMISSAO_CK1` com `MANIFESTAR` e `EVENTO_RTC`; `status_evento_rtc` (default `N`, NOT NULL) com `DPC_DFE_EMPRESA_CK5`, as 20 empresas em `N`; `dfe_evento_rtc_ativo = N`; as CK de `dpc_dfe_usuario_coluna` e `dpc_dfe_usuario_modelo` com `NFE_ITEM_REL` e `NFE_ITEM`. **Beta e produção seguem sem a DDL** (produção só pelo Joabe, fora do horário de trabalho). Detalhe da pendência de incorporação aos instaladores convergentes: §6.
 
 ### 3.6 Eventos RTC e o motor DFe
 
@@ -220,10 +220,12 @@ Outros pontos da biblioteca que o código contorna (reavaliar a **cada** atualiz
 - ApiDPC: a listagem de NF-e devolve `pode_manifestar: true` (inalterado), `pode_eventos_rtc: false` e `eventos_rtc_ativo: false` (usuário de teste sem a permissão, trava desligada). PHPUnit do ApiDPC: 334 testes, 1 falha em `DdaConfigCertificadoBbTest::testSicoobNaoMudouEIgnoraOA1` (DDA, **fora do escopo**; depende de variável de certificado do ambiente).
 - DPC (Node 14 só no PATH do processo, sem `nvm use`): "Compiled successfully". Navegador: botão desabilitado com 0 e com 2+ notas e habilitado com 1; modal com o select **sem evento escolhido** e campos vazios; validação no cliente (campo vazio, item inexistente, valor acima do item); confirmação reforçada (botão desabilitado até digitar o código); envio real contra a ApiNFE recusado pela trava. **Simulados** no teste de navegador: `pode_eventos_rtc=true` (a permissão não pôde ser gravada sem a DDL) e a resposta do `GET nota`.
 
+🔵 **Teste de navegador com a DDL aplicada (17/12/2026, `oracle_tst`; nada enviado à SEFAZ):** front local (porta 8086) com a ApiDPC local forçada para `oracle_tst` (porta 8190) e a ApiNFE local na 8011. **Confirmado:** (1) o painel de permissões (Sefaz > Parâmetros) lista "Enviar eventos RTC do destinatário…"; conceder ao JOABE pela tela gravou `EVENTO_RTC` (prova a CHECK nova do `ddl-a/02`); (2) com a permissão real e `status_evento_rtc = 'S'` na empresa 8, o botão **Eventos RTC** aparece na listagem de NF-e e o modal abre com "Envio desligado… Nada é enviado à SEFAZ", os 7 eventos habilitados selecionáveis e os 9 indisponíveis desabilitados; (3) uma linha **fictícia** de trilha (inserida à mão: passou por identity, FKs e CK) aparece na aba **Histórico** como ACEITO, e o botão **Cancelar** vem **desabilitado** com o tooltip "Envio desligado" enquanto a trava é `N`; (4) na visão **Item** do Relatório Avançado, salvar um modelo de colunas gravou `dsc_tela = NFE_ITEM` e salvar a seleção de colunas gravou `NFE_ITEM_REL` (antes: `ORA-02290`). Tudo o que foi criado para o teste foi **removido** em seguida; a base ficou como pós-DDL (trava `N`, nenhuma empresa em `S`, trilha vazia, sem a permissão do JOABE). O modal mostrou "ambiente SEFAZ: PRODUÇÃO" (o `.env` local da ApiNFE tem `TIPO_AMBIENTE=1`, pendência 12): por isso a trava **não** foi ligada. Dois cuidados práticos: a listagem de 90 dias com todas as empresas estoura o tempo no `oracle_tst` (usar janela curta ou uma empresa), e o cache do `hard-source` do DPC estava corrompido (subiu-se o front com um config de webpack fora do repositório, sem mexer em `node_modules`).
+
 🔴 **Não testado:**
 - **Nenhum envio real à SEFAZ** (proibido). **Não se sabe** como ela responde: `cStat` reais, ordem das validações. Os eventos novos só existem na homologação a partir de **11/01/2027**.
-- O fluxo **com a DDL aplicada**: gravação da trilha, UK em disputa real, reaproveitamento de linha `F`, marcação do original como `C`, flag por empresa, permissão real, parâmetro `S`. Só foram exercitados com **dobles de banco**.
-- Tela: a aba **Histórico** (inclui cancelamento) e o bloco no `ModalDetalheNota`, o painel de permissões, o aviso "envio desligado" vindo do `GET nota` (só teste unitário), a tela com a permissão real e com a DDL.
+- O fluxo de **envio e cancelamento reais com a DDL**: gravação da trilha **pelo fluxo** (a reserva `P`, o fechamento `E`/`F`), UK em disputa real, reaproveitamento de linha `F`, marcação do original como `C` e o parâmetro em `S`. Exigem a trava ligada e o ambiente coerente (`TIPO_AMBIENTE=2`); só foram exercitados com **dobles de banco** (a linha de trilha do teste de navegador foi inserida à mão). Flag por empresa e permissão reais: **confirmados** em 17/12/2026 (acima).
+- Tela: o **clique em Cancelar até a confirmação** (o botão fica desabilitado com a trava `N` e a trava não foi ligada) e o bloco no `ModalDetalheNota`. Confirmados em 17/12/2026: a aba **Histórico**, o painel de permissões, o aviso "envio desligado" vindo do `GET nota` e a tela com a permissão real e com a DDL.
 - O botão sumindo sem a permissão (só lido no código).
 
 ### 3.9 Fase 2 — automação configurável pelo usuário (**direção futura, NÃO implementada**)
@@ -363,11 +365,11 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 | DPC | `nfe/components/modoItem.js` (novo) e `Main.vue` | catálogo de colunas do item, escopos de busca, limites (espelho dos da API); seletor **Visão: Nota ou Item** só no Relatório Avançado (`:key="visao"` remonta a casca). Colunas guardadas no navegador em chave própria (`sefaz-nfe-item-colunas-relatorio`) |
 | DPC | `CamposFiltros.vue`, `comum/TelaDocumentoFiscal.vue`, `comum/PainelBuscaAvancada.vue` | mudanças mínimas e **opt-in** por `config` (`cabecalho-extra`, `semAcoesPorDocumento`, `periodoInicial`, `opcoesPeriodo`, preset `30dias`, aviso da janela); NF-e visão Nota, CT-e e NFS-e seguem iguais |
 
-### 5.5 DDL (**entregue, não aplicada**) e dependência
+### 5.5 DDL (aplicada e validada no `oracle_tst` em 17/12/2026) e dependência
 
-`ddl-c/` do card: `01_ck_item_dbeaver.sql` amplia as duas CHECK — `DPC_DFE_USUARIO_COLUNA_CK1` (+ `'NFE_ITEM_REL'`) e `DPC_DFE_USUARIO_MODELO_CK1` (+ `'NFE_ITEM'`) — pelo mesmo padrão de criar `_N`, derrubar e renomear; `01_01_validacao_ck_item_dbeaver.sql` (3 `SELECT`; rodado na teste, somente leitura: CKs ainda com a lista antiga) e `01_99_rollback_ck_item_dbeaver.sql`. **Só fora do horário de trabalho em produção.**
+`ddl-c/` do card: `01_ck_item_dbeaver.sql` amplia as duas CHECK — `DPC_DFE_USUARIO_COLUNA_CK1` (+ `'NFE_ITEM_REL'`) e `DPC_DFE_USUARIO_MODELO_CK1` (+ `'NFE_ITEM'`) — pelo mesmo padrão de criar `_N`, derrubar e renomear; `01_01_validacao_ck_item_dbeaver.sql` (3 `SELECT`; antes da aplicação mostrava as CKs com a lista antiga; depois, `DPC_DFE_USUARIO_COLUNA_CK1` com `NFE_ITEM_REL` e `DPC_DFE_USUARIO_MODELO_CK1` com `NFE_ITEM`) e `01_99_rollback_ck_item_dbeaver.sql`. **Só fora do horário de trabalho em produção.**
 
-**Dependência:** sem o DDL, listar, filtrar e exportar funcionam, mas **salvar colunas e salvar modelos da visão Item falham com `ORA-02290`** (nada é gravado). A tela não quebra: as colunas ficam no `localStorage` e o erro do servidor só vai ao console.
+**Dependência:** sem o DDL, listar, filtrar e exportar funcionam, mas **salvar colunas e salvar modelos da visão Item falham com `ORA-02290`** (nada é gravado). 🔵 **Com a DDL no `oracle_tst` (17/12/2026), os dois salvamentos funcionaram pela tela** (linhas `NFE_ITEM_REL` e `NFE_ITEM` gravadas e depois removidas). A tela não quebra: as colunas ficam no `localStorage` e o erro do servidor só vai ao console.
 
 **Fora da v1** (exigem coluna nova em `dpc_dfe_nota_item` + normalização em `DfeNotaItemRepository` + `dfe:normalizar`): IBS UF e Município, alíquota da CBS, IS, crédito presumido, devolução de tributos, diferimento, monofasia e DFe referenciado (as **21** da Reforma) e ~**63** de outros tributos que o banco nunca guardou. Referência: o relatório por item do Qive de exemplo (257 opções, 126 de item) visto em 16/12/2026 (só conclusões no planejamento, sem credenciais nem dados).
 
@@ -375,7 +377,7 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 
 🔵 **Feito** (`oracle_tst`; nada em produção): PHPUnit `--filter Sefaz` no PHP 7.2: **171 testes, 860 asserções, OK** (inclui as suítes antigas de NF-e); `tests/Unit` inteiro: 332 testes, 1 falha em `DdaConfigCertificadoBbTest` (**sem relação**; não foi provado que já falhava antes porque `git stash` é proibido). Contra a base: recorte (sem período, 32 e 94 dias, data inválida), paginação (3 páginas de 100 = 300 itens únicos), `totais` igual à contagem à mão (14.992), filtros por item, índice em 2 estágios idêntico ao SELECT largo, acesso restrito por empresa, rotas proibidas com 404 e **regressão** em `/nfe`, `/nfe/colunas`, `/cte`, `/nfse`. No navegador (API redirecionada para a base de teste): visão Nota **igual** ao voltar da Item, aviso da API sem período, recusa de 40 dias, ordenação, funil NCM, busca por produto, exportação (acima do teto a casca pergunta e a API recusa; abaixo, baixa o `.xlsx` com valor e quantidade como **número**).
 
-🔴 **Não testado:** salvar e carregar colunas e modelos **no servidor** na visão Item (depende da DDL; só se viu o `ORA-02290` esperado); aplicar modelo com período de 90 dias na visão Item; layout visual e responsividade (conferido por DOM); a visão Item com as 27 empresas por 31 dias **no navegador** (só na API: 26,9 s a primeira página); CT-e e NFS-e no navegador; produção e beta.
+🔴 **Não testado:** **carregar/aplicar** um modelo salvo na visão Item (o **salvar** colunas e modelos foi confirmado em 17/12/2026 com a DDL no `oracle_tst`); aplicar modelo com período de 90 dias na visão Item; layout visual e responsividade (conferido por DOM); a visão Item com as 27 empresas por 31 dias **no navegador** (só na API: 26,9 s a primeira página); CT-e e NFS-e no navegador; produção e beta.
 
 **Riscos:** o filtro de manifestação na visão Item usa `OUTER APPLY` por linha de item (só entra quando o filtro é usado) e pode ser lento com empresa grande e 31 dias; "Valor total" soma `vlr_produto` e `vlr_item` (`vItem`) vem nulo em ~2% dos itens, então a soma não fecha com ele (as duas colunas existem); as contagens do funil são de **itens**, não de notas; a casca já tinha `window.confirm` nativo acima de 5.000 linhas (comportamento antigo, fora do escopo; a regra do projeto pede `ModalConfirmar`) e na visão Item ele aparece e logo a API recusa.
 
@@ -383,7 +385,7 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 
 ## 6. Scripts entregues e a pendência de incorporação
 
-**Nenhum script foi aplicado em nenhum banco** (nem teste, nem beta, nem produção) e **nenhum foi copiado** para `scripts/ddl/` deste hub (decisão do Joabe). Ficam na pasta do card:
+**Aplicados e validados só no `oracle_tst`** em 17/12/2026 (beta e produção: **não aplicados**). **Nenhum foi incorporado** ao layout numerado de `scripts/ddl/` deste hub; as cópias versionadas estão em `scripts/ddl/card-3486/`. Origem, na pasta do card:
 
 | Pasta do card | Conteúdo | Frente |
 |---|---|---|
@@ -392,7 +394,7 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 
 > ✅ **Plano e DDL versionados (17/12/2026).** `.work-items/` está no `.gitignore` do `dpc-claude-folder` (linha 58), então o `planejamento.md` foi copiado para [16_planejamento-card-3486.md](16_planejamento-card-3486.md) e os `.sql` de `ddl-a/` e `ddl-c/` para [`scripts/ddl/card-3486/`](../scripts/ddl/card-3486/). São **cópias**: depois de uma mudança, atualizar as duas pontas. Continuam **só no disco do Joabe** o `desenvolvimento.md` e os PDFs das NTs em `attachments/` (os links para eles não funcionam em um clone novo). Incorporar os scripts ao layout numerado de `scripts/ddl/` segue como pendência.
 
-> ⚠️ **Pendência explícita.** A regra do hub é "não existe script de alteração": coluna, tabela e constraint nova entram **no instalador convergente** (`scripts/ddl/02_estrutura_telas`, `03_parametros`, `04_validacao` e `rollback/`). A incorporação dos scripts do card a esses arquivos **fica para quando forem aplicados** (decisão posterior do Joabe) e deve cobrir: `dpc_dfe_evento_rtc`, `status_evento_rtc` e `DPC_DFE_EMPRESA_CK5`, a CHECK de `DPC_DFE_USUARIO_PERMISSAO_CK1` com `EVENTO_RTC`, as CHECK `DPC_DFE_USUARIO_COLUNA_CK1`/`DPC_DFE_USUARIO_MODELO_CK1` com `NFE_ITEM_REL`/`NFE_ITEM`, o parâmetro `dfe_evento_rtc_ativo` e as consultas de validação — e a contagem por tabela do `04_validacao` muda na mesma edição. Até lá, o catálogo está em [09_catalogo-scripts.md](09_catalogo-scripts.md) e a instalação em [07_ddl-instalacao.md](07_ddl-instalacao.md), ambos marcando estes scripts como **fora do layout, não aplicados**.
+> ⚠️ **Pendência explícita.** A regra do hub é "não existe script de alteração": coluna, tabela e constraint nova entram **no instalador convergente** (`scripts/ddl/02_estrutura_telas`, `03_parametros`, `04_validacao` e `rollback/`). A incorporação dos scripts do card a esses arquivos **fica para quando forem aplicados** (decisão posterior do Joabe) e deve cobrir: `dpc_dfe_evento_rtc`, `status_evento_rtc` e `DPC_DFE_EMPRESA_CK5`, a CHECK de `DPC_DFE_USUARIO_PERMISSAO_CK1` com `EVENTO_RTC`, as CHECK `DPC_DFE_USUARIO_COLUNA_CK1`/`DPC_DFE_USUARIO_MODELO_CK1` com `NFE_ITEM_REL`/`NFE_ITEM`, o parâmetro `dfe_evento_rtc_ativo` e as consultas de validação — e a contagem por tabela do `04_validacao` muda na mesma edição. Até lá, o catálogo está em [09_catalogo-scripts.md](09_catalogo-scripts.md) e a instalação em [07_ddl-instalacao.md](07_ddl-instalacao.md), ambos marcando estes scripts como **fora do layout** e **aplicados só no `oracle_tst`**.
 
 ---
 
@@ -400,7 +402,7 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 
 | # | Pendência | Estado |
 |---|---|---|
-| 1 | **DDL não aplicada** em nenhum banco (`ddl-a/`, `ddl-c/`); incorporação aos convergentes (§6) | ⏳ Joabe revisa e aplica em `oracle_tst` (a qualquer hora; o horário só vale para **produção**); depois `04_validacao_evento_rtc` |
+| 1 | **DDL aplicada e validada só no `oracle_tst`** (17/12/2026; `ddl-a/04` e `ddl-c/01_01` conferidos). **Falta** a beta e a produção (produção só pelo Joabe, fora do horário de trabalho) e a incorporação aos convergentes (§6) | ✅ teste · ⏳ beta/produção e incorporação |
 | 2 | **`sped-nfe` em `dev-master`** fixado em commit (§3.7): a `v5.2.12` ainda não serve (5 de 7 eventos); manter o `6996df84` até sair tag nova e conferir de novo antes do PR; regressão do motor **só estática** | ⏳ D2 |
 | 3 | **A8 — sobreposição com o Painel de Eventos NF-e da Consinco:** o PEF 26.01/26.07 também envia eventos de destinatário (o 211130, manual e com parâmetro automático). Risco de **duplicidade**; definir **um dono por evento** (DPC ou Consinco) antes de ligar a trava. Confirmar a versão do C5 e se o PEF está habilitado | ⏳ aberta; **não bloqueia** (a trava nasce `N`) |
 | 4 | **Resposta do fiscal** sobre `tpNFCredito`/`tpNFDebito` (a DPC guarda a finalidade, `dpc_dfe_nota.cod_finalidade`, mas **não** há coluna para `tpNFCredito`/`tpNFDebito`, conforme o DDL do motor) e sobre `cCredPres` (A5). Por ora a **SEFAZ confere** o tipo (rejeição 1353) | ⏳ |
@@ -420,8 +422,8 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 
 ## 8. Próximos passos
 
-1. O Joabe revisa a DDL em `ddl-a/` e `ddl-c/` e aplica em `oracle_tst` (a qualquer hora; a restrição de horário é só para **produção**); rodar `04_validacao_evento_rtc`.
-2. Com a DDL em teste: conceder `EVENTO_RTC` a um usuário de teste, ligar `status_evento_rtc = 'S'` numa empresa de teste e repetir o teste do navegador (histórico, cancelamento, gravação da trilha, salvar colunas e modelos da visão Item). Para o envio real: `dfe_evento_rtc_ativo = 'S'` **e** `TIPO_AMBIENTE=2` na ApiNFE — e só a partir de **11/01/2027**.
+1. ✅ Feito em 17/12/2026: DDL aplicada e validada no `oracle_tst` (§3.5). Pendente: beta e produção (produção só pelo Joabe, fora do horário de trabalho; rodar `ddl-a/04` e `ddl-c/01_01` depois).
+2. ✅ Em 17/12/2026, com a DDL em teste, o navegador confirmou permissão real, flag por empresa, modal, histórico e salvar colunas/modelos da visão Item (§3.8). **Falta:** envio e cancelamento reais e a trilha gravada pelo fluxo, que exigem `dfe_evento_rtc_ativo = 'S'` **e** `TIPO_AMBIENTE=2` na ApiNFE — e só a partir de **11/01/2027**.
 3. Antes do PR: trocar o commit fixado da `sped-nfe` pela **tag**; decidir A8 (dono por evento) antes de ligar a trava; obter a NT 2025.002 e a resposta do fiscal; conferir na homologação a pendência 7 (cancelamento, já corrigida no código).
 4. Validar com o Sérgio/fiscal os padrões C1–C4 e os pontos abertos do DANFE.
 5. Quando as DDL forem aplicadas: incorporar aos convergentes (§6) e atualizar [04](04_dados-tabelas.md), [07](07_ddl-instalacao.md) e [09](09_catalogo-scripts.md).

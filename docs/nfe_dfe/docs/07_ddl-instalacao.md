@@ -23,7 +23,7 @@ Reescrito em **13/10/2026**: o que eram 17 arquivos acumulados (14 blocos, de 02
 
 **Instalar:** `01` → `02` → `03`; depois `04`. **Desfazer:** `02_99` → `01_99` → `03_99`.
 
-🟡 **Existem scripts de DDL fora desta tabela**, do card #3486 (eventos RTC e relatório por item), **não aplicados em banco algum** e ainda não incorporados: ver [Scripts do card 3486](#scripts-do-card-3486-reforma-tributária-fora-do-layout-por-enquanto), mais abaixo.
+🟡 **Existem scripts de DDL fora desta tabela**, do card #3486 (eventos RTC e relatório por item), **aplicados só no `oracle_tst`** (17/12/2026; beta e produção não) e ainda não incorporados: ver [Scripts do card 3486](#scripts-do-card-3486-reforma-tributária-fora-do-layout-por-enquanto), mais abaixo.
 
 Dado e valor que só existem na base de **teste** (estabelecimentos, as empresas 20/29/30 com o certificado, `dfe_conexao_erp` e `dfe_replicacao_prd`) ficam em **`scripts/homolog/`**; operação recorrente (pausar e retomar empresas) em **`scripts/operacao/`**. Nada disso entra numa instalação de produção, onde os dados vêm da replicação (`dfe:replicar`). A ordem para um ambiente novo, e o que foi feito na produção em 13/10/2026, estão em [`scripts/producao/LEIA_instalar_em_producao.md`](../scripts/producao/LEIA_instalar_em_producao.md).
 
@@ -90,7 +90,7 @@ Falso positivo que vale conhecer: `DPCI_DFE_EXECUCAO_CURSOR` aparece no dicioná
 
 ## Scripts do card 3486 (Reforma Tributária), fora do layout por enquanto
 
-> 🟡 **Estado em 16/12/2026: entregues, ainda não rodados.** **Nenhum foi aplicado** em banco algum (nem `oracle_tst`, nem a beta, nem produção). Frente completa: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
+> 🔵 **Estado em 17/12/2026: aplicados e validados no `oracle_tst`; ainda não na beta nem em produção.** Os cabeçalhos dos scripts ainda dizem "NAO APLICADO EM NENHUM BANCO" (texto de quando foram entregues). Frente completa: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
 
 Moram em [`scripts/ddl/card-3486/`](../scripts/ddl/card-3486/) (`ddl-a/` eventos RTC e `ddl-c/` relatório por item; **versionados** desde 17/12/2026, copiados da pasta do card, que não é versionada). Todos `_dbeaver.sql`, em CRLF, com o estado esperado antes e depois no cabeçalho de cada um.
 
