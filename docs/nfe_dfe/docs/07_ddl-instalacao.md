@@ -92,7 +92,7 @@ Falso positivo que vale conhecer: `DPCI_DFE_EXECUCAO_CURSOR` aparece no dicioná
 
 > 🟡 **Estado em 16/12/2026: entregues, ainda não rodados.** **Nenhum foi aplicado** em banco algum (nem `oracle_tst`, nem a beta, nem produção). Frente completa: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
 
-Moram na pasta do card, `.work-items/cards/3486-dpc-novos-eventos-nf-e-reforma-tributaria/` (**pasta não versionada**: `.work-items/` está no `.gitignore`). Todos `_dbeaver.sql`, em CRLF, com o estado esperado antes e depois no cabeçalho de cada um.
+Moram em [`scripts/ddl/card-3486/`](../scripts/ddl/card-3486/) (`ddl-a/` eventos RTC e `ddl-c/` relatório por item; **versionados** desde 17/12/2026, copiados da pasta do card, que não é versionada). Todos `_dbeaver.sql`, em CRLF, com o estado esperado antes e depois no cabeçalho de cada um.
 
 | Pasta | Script | O que faz | Frente |
 |---|---|---|---|

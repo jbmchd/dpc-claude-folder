@@ -383,7 +383,7 @@ As recusadas na entrada (fora do prazo, já manifestadas, já na fila, sem acess
 ### `DPC_DFE_EVENTO_RTC` — eventos RTC do destinatário (card #3486) 🟡 DDL entregue, **não aplicada**
 
 > Documento da frente: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
-> O script vive em `.work-items/cards/3486-…/ddl-a/` e **não foi rodado em banco algum** (nem homolog, nem produção); a tabela não entra na contagem do cabeçalho deste documento até lá. Incorporação ao `scripts/ddl/`: pendência registrada em [07](07_ddl-instalacao.md) e [09](09_catalogo-scripts.md).
+> O script vive em [`scripts/ddl/card-3486/ddl-a/`](../scripts/ddl/card-3486/ddl-a/) (versionado) e **não foi rodado em banco algum** (nem homolog, nem produção); a tabela não entra na contagem do cabeçalho deste documento até lá. Incorporação ao `scripts/ddl/`: pendência registrada em [07](07_ddl-instalacao.md) e [09](09_catalogo-scripts.md).
 
 **Trilha de auditoria dos eventos da NT 2026.011 mandados pela tela** Sefaz > Documentos > NF-e: quem enviou, o que digitou, o XML assinado, o retorno da SEFAZ. É tabela própria, e não a `DPC_DFE_MANIFESTACAO`, porque aquela é de **manifestação** (os 4 tipos de evento da NT 2020.001) e esta guarda eventos com **conteúdo por item** (`dsc_payload`).
 

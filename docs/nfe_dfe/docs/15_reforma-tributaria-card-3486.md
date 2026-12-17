@@ -6,7 +6,7 @@
 >
 > **Como ler as marcas.** São as de sempre do hub (ver [02_conhecimento-sefaz.md](02_conhecimento-sefaz.md)): 🟢 normativo (**só com a NT e o item**; base de provedor não substitui a NT) · 🔵 medido (com data) · 🟡 hipótese · 🔴 derrubado. Nome de arquivo, classe, rota, coluna e parâmetro foram **conferidos no código e na DDL em 16/12/2026** e não levam marca. Domínio fiscal **não** usa Context7.
 >
-> **Fontes no card** (`.claude/.work-items/cards/3486-dpc-novos-eventos-nf-e-reforma-tributaria/`): [desenvolvimento.md](../../../.work-items/cards/3486-dpc-novos-eventos-nf-e-reforma-tributaria/desenvolvimento.md) (o que foi feito, frente a frente, com os testes), [planejamento.md](../../../.work-items/cards/3486-dpc-novos-eventos-nf-e-reforma-tributaria/planejamento.md) (decisões, NTs, riscos, A.7), `ddl-a/` e `ddl-c/` (os scripts) e `attachments/` (as NTs em PDF). Este documento resume e aponta; o detalhe fica lá.
+> **Fontes no card** (`.claude/.work-items/cards/3486-dpc-novos-eventos-nf-e-reforma-tributaria/`): [desenvolvimento.md](../../../.work-items/cards/3486-dpc-novos-eventos-nf-e-reforma-tributaria/desenvolvimento.md) (o que foi feito, frente a frente, com os testes), [planejamento](16_planejamento-card-3486.md) (decisões, NTs, riscos, A.7; **versionado**, cópia de 17/12/2026), [`scripts/ddl/card-3486/`](../scripts/ddl/card-3486/) (`ddl-a/` e `ddl-c/`, versionados) e `attachments/` (as NTs em PDF, não versionadas). Este documento resume e aponta; o detalhe fica lá.
 
 ---
 
@@ -234,7 +234,7 @@ Outros pontos da biblioteca que o código contorna (reavaliar a **cada** atualiz
 2. A automação **não pode contornar** nenhuma trava: permissão `EVENTO_RTC`, flag por empresa, trava global, trilha.
 3. **Conflito de regra a decidir só então:** "campos sempre em branco" vale para o envio **manual**. Uma automação, por natureza, **preenche** os campos (valores, quantidades) — será preciso decidir de onde vêm, e **quais eventos são seguros** para automatizar (evento sem volta).
 
-**O modelo da Consinco** (🟡 fonte: documento do fornecedor do ERP, enviado pelo Joabe em 16/12/2026 — **não normativo**; ver [planejamento.md §A.7](../../../.work-items/cards/3486-dpc-novos-eventos-nf-e-reforma-tributaria/planejamento.md)). Documento técnico **DSUPFISRT-3185**, "Inclusão das configurações de automações de eventos", do **Painel de Eventos NF-e (PEF)**, inovação **26.01 (dez/2026)**; caminho **Fiscal Web > Painel de Eventos > Configurações > aba Parâmetros**.
+**O modelo da Consinco** (🟡 fonte: documento do fornecedor do ERP, enviado pelo Joabe em 16/12/2026 — **não normativo**; ver [planejamento §A.7](16_planejamento-card-3486.md)). Documento técnico **DSUPFISRT-3185**, "Inclusão das configurações de automações de eventos", do **Painel de Eventos NF-e (PEF)**, inovação **26.01 (dez/2026)**; caminho **Fiscal Web > Painel de Eventos > Configurações > aba Parâmetros**.
 
 ```mermaid
 flowchart LR
@@ -388,7 +388,7 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 | `ddl-a/` | `01_tabela_evento_rtc`, `02_permissao_e_flag_evento_rtc`, `03_parametros_evento_rtc`, `04_validacao_evento_rtc`, `rollback/01_99…03_99` (todos `_dbeaver.sql`) | A |
 | `ddl-c/` | `01_ck_item`, `01_01_validacao_ck_item`, `01_99_rollback_ck_item` (todos `_dbeaver.sql`) | C |
 
-> ⚠️ **A pasta do card não é versionada.** `.work-items/` está no `.gitignore` do repositório `dpc-claude-folder` (linha 58). Os `.sql` de `ddl-a/` e `ddl-c/`, o `planejamento.md`, o `desenvolvimento.md` e os PDFs das NTs **existem só no disco do Joabe**: os links deste documento para eles funcionam localmente, mas não em um clone novo do repositório. Enquanto os scripts não entrarem em `scripts/ddl/`, **um disco perdido leva a DDL junto**.
+> ✅ **Plano e DDL versionados (17/12/2026).** `.work-items/` está no `.gitignore` do `dpc-claude-folder` (linha 58), então o `planejamento.md` foi copiado para [16_planejamento-card-3486.md](16_planejamento-card-3486.md) e os `.sql` de `ddl-a/` e `ddl-c/` para [`scripts/ddl/card-3486/`](../scripts/ddl/card-3486/). São **cópias**: depois de uma mudança, atualizar as duas pontas. Continuam **só no disco do Joabe** o `desenvolvimento.md` e os PDFs das NTs em `attachments/` (os links para eles não funcionam em um clone novo). Incorporar os scripts ao layout numerado de `scripts/ddl/` segue como pendência.
 
 > ⚠️ **Pendência explícita.** A regra do hub é "não existe script de alteração": coluna, tabela e constraint nova entram **no instalador convergente** (`scripts/ddl/02_estrutura_telas`, `03_parametros`, `04_validacao` e `rollback/`). A incorporação dos scripts do card a esses arquivos **fica para quando forem aplicados** (decisão posterior do Joabe) e deve cobrir: `dpc_dfe_evento_rtc`, `status_evento_rtc` e `DPC_DFE_EMPRESA_CK5`, a CHECK de `DPC_DFE_USUARIO_PERMISSAO_CK1` com `EVENTO_RTC`, as CHECK `DPC_DFE_USUARIO_COLUNA_CK1`/`DPC_DFE_USUARIO_MODELO_CK1` com `NFE_ITEM_REL`/`NFE_ITEM`, o parâmetro `dfe_evento_rtc_ativo` e as consultas de validação — e a contagem por tabela do `04_validacao` muda na mesma edição. Até lá, o catálogo está em [09_catalogo-scripts.md](09_catalogo-scripts.md) e a instalação em [07_ddl-instalacao.md](07_ddl-instalacao.md), ambos marcando estes scripts como **fora do layout, não aplicados**.
 

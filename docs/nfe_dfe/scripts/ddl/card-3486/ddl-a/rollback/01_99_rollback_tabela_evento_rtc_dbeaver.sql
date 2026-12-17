@@ -1,0 +1,11 @@
+-- ============================================================================
+-- CARD #3486 / FRENTE A - ROLLBACK do ddl-a/01 (tabela da trilha) - volta ao estado anterior
+-- 
+-- ATENCAO: a tabela e a TRILHA DE AUDITORIA dos eventos enviados a SEFAZ. Derrubar apaga a prova de quem mandou o
+-- que e o XML enviado. O DROP fica COMENTADO de proposito: confira 04_validacao (ultima consulta) e, havendo linhas,
+-- exporte antes. NUNCA execute em producao por conta propria.
+-- 
+-- DDL EM PRODUCAO SO FORA DO HORARIO DE TRABALHO. NAO APLICADO EM NENHUM BANCO.
+-- Arquivo inteiro com Alt+X; CRLF; statements avulsos, sem PL/SQL.
+-- ============================================================================
+-- drop table poseidon.dpc_dfe_evento_rtc purge;

@@ -1,0 +1,32 @@
+-- ============================================================================
+-- CARD #3486 / FRENTE A - PARAMETRO dfe_evento_rtc_ativo (ddl-a/03)
+-- 
+-- O QUE FAZ
+--   Cria a TRAVA GLOBAL dfe_evento_rtc_ativo em poseidon.dpc_parametro, nascendo 'N' (DESLIGADA).
+--   Com N, o endpoint de envio e de cancelamento da ApiNFE RECUSA antes de qualquer coisa (nada vai a SEFAZ);
+--   a tela mostra o aviso e desabilita o Enviar. Para o envio sair ainda precisam estar certos: a flag da empresa
+--   (status_evento_rtc = S), a permissao EVENTO_RTC do usuario e o ambiente coerente com a base (tst = TIPO_AMBIENTE 2).
+--   Mesmo padrao de dfe_replicacao_prd. Idempotente: so insere se o nome nao existir.
+-- 
+--   ESTE SCRIPT NAO LIGA NADA. As linhas de UPDATE abaixo ficam COMENTADAS de proposito (so o responsavel liga,
+--   e so depois de a SEFAZ ter o ambiente de homologacao dos eventos: 11/01/2027).
+-- 
+--  ==========================================================================
+--   DDL EM PRODUCAO SO FORA DO HORARIO DE TRABALHO. NAO APLICADO EM NENHUM BANCO.
+--  ==========================================================================
+--   Este script foi ENTREGUE, nao executado: o agente que o escreveu so tem leitura no banco. Ordem sugerida:
+--   rodar em tst/homolog, validar com 04_validacao_evento_rtc_dbeaver.sql, depois (se for o caso) em producao,
+--   fora do horario de trabalho, por quem tem a autoridade de DDL.
+-- 
+--  COMO RODAR (DBeaver)
+--    Conectado como POSEIDON, arquivo INTEIRO com Alt+X. Sem "/" e sem bloco PL/SQL: sao statements avulsos.
+--    E CRLF de proposito (o divisor de statements do DBeaver). NAO e reexecutavel: se parar no meio, use
+--    04_validacao para ver em que passo parou e o rollback (rollback/*_99) para voltar ao estado anterior.
+--    Nenhum statement tem linha em branco dentro.
+-- ============================================================================
+insert into poseidon.dpc_parametro (nome, valor, explicacao) select 'dfe_evento_rtc_ativo', 'N', 'N-Nao | S-Sim. Trava GLOBAL do envio manual dos eventos RTC do destinatario da NF-e (NT 2026.011, card 3486). Com N a ApiNFE recusa o envio e o cancelamento antes de tocar na SEFAZ. Nasce N. Alem desta trava o envio exige dpc_dfe_empresa.status_evento_rtc = S, a permissao EVENTO_RTC e TIPO_AMBIENTE coerente com a base.' from dual where not exists (select 1 from poseidon.dpc_parametro where lower(nome) = 'dfe_evento_rtc_ativo');
+commit;
+-- ---- NAO EXECUTAR POR ENGANO: exemplos para LIGAR (deixados comentados de proposito) ----
+-- update poseidon.dpc_dfe_empresa set status_evento_rtc = 'S' where nro_empresa = <NRO_DA_EMPRESA_DE_TESTE>;
+-- update poseidon.dpc_parametro set valor = 'S' where lower(nome) = 'dfe_evento_rtc_ativo';
+-- commit;

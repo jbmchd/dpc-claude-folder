@@ -120,7 +120,7 @@ O `P` resiste a uma execução que já estava drenando: o `DfeCursorRepository` 
 
 ## 5c. Card 3486 (Reforma Tributária) — scripts do card
 
-🟡 **Fora do layout acima, por enquanto** (16/12/2026). Os scripts de DDL dos eventos RTC e do relatório por item moram na pasta do card, `.work-items/cards/3486-dpc-novos-eventos-nf-e-reforma-tributaria/` (**não versionada**, no `.gitignore`), e **nenhum foi aplicado em banco algum**. Todos `_dbeaver.sql`, CRLF. Tabela completa, o que dependem e a pendência de incorporação: [07_ddl-instalacao.md](07_ddl-instalacao.md#scripts-do-card-3486-reforma-tributária-fora-do-layout-por-enquanto). Frente: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
+🟡 **Fora do layout acima, por enquanto** (16/12/2026). Os scripts de DDL dos eventos RTC e do relatório por item moram em `scripts/ddl/card-3486/` (`ddl-a/` e `ddl-c/`, **versionados** desde 17/12/2026), e **nenhum foi aplicado em banco algum**. Todos `_dbeaver.sql`, CRLF. Tabela completa, o que dependem e a pendência de incorporação: [07_ddl-instalacao.md](07_ddl-instalacao.md#scripts-do-card-3486-reforma-tributária-fora-do-layout-por-enquanto). Frente: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
 
 | Arquivo (na pasta do card) | O que faz | Estado |
 |---|---|---|
