@@ -5,7 +5,7 @@
 -- que e o XML enviado. O DROP fica COMENTADO de proposito: confira 04_validacao (ultima consulta) e, havendo linhas,
 -- exporte antes. NUNCA execute em producao por conta propria.
 -- 
--- DDL EM PRODUCAO SO FORA DO HORARIO DE TRABALHO. NAO APLICADO EM NENHUM BANCO.
+-- DDL EM PRODUCAO SO FORA DO HORARIO DE TRABALHO. ROLLBACK NAO EXECUTADO EM NENHUM BANCO (a DDL do card foi aplicada em oracle_tst e em producao em 17/12/2026).
 -- Arquivo inteiro com Alt+X; CRLF; statements avulsos, sem PL/SQL.
 -- ============================================================================
 -- drop table poseidon.dpc_dfe_evento_rtc purge;

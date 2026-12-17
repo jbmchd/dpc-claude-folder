@@ -90,7 +90,7 @@ Falso positivo que vale conhecer: `DPCI_DFE_EXECUCAO_CURSOR` aparece no dicioná
 
 ## Scripts do card 3486 (Reforma Tributária), fora do layout por enquanto
 
-> 🔵 **Estado em 17/12/2026: aplicados e validados no `oracle_tst`; ainda não na beta nem em produção.** Os cabeçalhos dos scripts ainda dizem "NAO APLICADO EM NENHUM BANCO" (texto de quando foram entregues). Frente completa: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
+> 🔵 **Estado em 17/12/2026: aplicados e validados no `oracle_tst` e na produção (`dpcdb1`, às 14:26); beta não conferida.** Os cabeçalhos dos scripts já registram isso. Frente completa: [15_reforma-tributaria-card-3486.md](15_reforma-tributaria-card-3486.md).
 
 Moram em [`scripts/ddl/card-3486/`](../scripts/ddl/card-3486/) (`ddl-a/` eventos RTC e `ddl-c/` relatório por item; **versionados** desde 17/12/2026, copiados da pasta do card, que não é versionada). Todos `_dbeaver.sql`, em CRLF, com o estado esperado antes e depois no cabeçalho de cada um.
 

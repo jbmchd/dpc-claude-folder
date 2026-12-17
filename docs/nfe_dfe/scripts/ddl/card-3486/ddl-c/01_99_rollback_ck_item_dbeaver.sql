@@ -8,7 +8,7 @@
 --      -- delete from poseidon.dpc_dfe_usuario_modelo where dsc_tela = 'NFE_ITEM';
 --  (deixados comentados de proposito.)
 --
---  DDL EM PRODUCAO SO FORA DO HORARIO DE TRABALHO. NAO APLICADO EM NENHUM BANCO.
+--  DDL EM PRODUCAO SO FORA DO HORARIO DE TRABALHO. ROLLBACK NAO EXECUTADO EM NENHUM BANCO (a DDL do card foi aplicada em oracle_tst e em producao em 17/12/2026).
 --  Arquivo inteiro com Alt+X; CRLF; statements avulsos, sem PL/SQL.
 -- ============================================================================
 alter table poseidon.dpc_dfe_usuario_coluna add constraint DPC_DFE_USUARIO_COLUNA_CK1_N check (dsc_tela in ('NFE', 'CTE', 'NFSE', 'NFE_REL', 'CTE_REL', 'NFSE_REL'));

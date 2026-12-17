@@ -23,9 +23,9 @@
 -- ESTADO ANTES: a tabela nao existe. Nao altera nenhuma tabela existente.
 -- 
 --  ==========================================================================
---   DDL EM PRODUCAO SO FORA DO HORARIO DE TRABALHO. NAO APLICADO EM NENHUM BANCO.
+--   DDL EM PRODUCAO SO FORA DO HORARIO DE TRABALHO. APLICADO em oracle_tst e em PRODUCAO em 17/12/2026 (producao as 14:26), validado depois.
 --  ==========================================================================
---   Este script foi ENTREGUE, nao executado: o agente que o escreveu so tem leitura no banco. Ordem sugerida:
+--   Historico: foi ENTREGUE sem execucao (o agente que o escreveu so tem leitura no banco); depois aplicado como acima. Ordem sugerida na entrega:
 --   rodar em tst/homolog, validar com 04_validacao_evento_rtc_dbeaver.sql, depois (se for o caso) em producao,
 --   fora do horario de trabalho, por quem tem a autoridade de DDL.
 -- 

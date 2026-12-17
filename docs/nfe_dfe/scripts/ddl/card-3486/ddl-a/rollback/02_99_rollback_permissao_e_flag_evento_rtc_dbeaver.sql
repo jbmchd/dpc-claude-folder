@@ -8,7 +8,7 @@
 -- ATENCAO 2: derrubar a coluna status_evento_rtc perde a configuracao de quais empresas estavam ligadas. O DROP COLUMN
 -- fica COMENTADO: tire o '-- ' conscientemente, depois de conferir 04_validacao (consulta 6).
 -- 
--- DDL EM PRODUCAO SO FORA DO HORARIO DE TRABALHO. NAO APLICADO EM NENHUM BANCO.
+-- DDL EM PRODUCAO SO FORA DO HORARIO DE TRABALHO. ROLLBACK NAO EXECUTADO EM NENHUM BANCO (a DDL do card foi aplicada em oracle_tst e em producao em 17/12/2026).
 -- Arquivo inteiro com Alt+X; CRLF; statements avulsos, sem PL/SQL.
 -- ============================================================================
 alter table poseidon.dpc_dfe_usuario_permissao add constraint DPC_DFE_USUARIO_PERMISSAO_CK1_N check (permissao in ('MANIFESTAR'));
