@@ -402,6 +402,8 @@ Exportação: 14.992 linhas = 10,9 s, JSON de 63,3 MB (4,3 KB por linha) e pico 
 
 **PRs abertos e mergeados em 17/12/2026** (18:09 UTC; base `master`, branch `feature/dfe-documentos-fiscais`, todos `MERGEABLE`/`CLEAN`): [ApiDPC #1242](https://github.com/dpcdistribuidor/ApiDPC/pull/1242), [ApiNFE #24](https://github.com/dpcdistribuidor/ApiNFE/pull/24) e [DPC #1457](https://github.com/dpcdistribuidor/DPC/pull/1457). Publicar nesta ordem: APIs, depois o front; o deploy do ApiNFE exige `composer install` (o `sped-nfe` segue fixado em `6996df84` por não haver tag nova).
 
+**PRs `master → production`, mergeados em 17/12/2026** (19:09 UTC): [ApiDPC #1243](https://github.com/dpcdistribuidor/ApiDPC/pull/1243) (15 commits, 53 arquivos; leva junto a **Verba Acordo**, PRs #1212 e #1239 de outras pessoas, que exigem `RUN_SCHEDULE=1` e a variável nova `RUN_SCHEDULE_VA=1` em produção) e [DPC #1458](https://github.com/dpcdistribuidor/DPC/pull/1458) (3 commits, 10 arquivos, só este card). A ApiNFE não tem branch `production`: o deploy é manual no servidor. Teste de leitura depois do deploy: §10.
+
 | # | Pendência | Estado |
 |---|---|---|
 | 1 | **DDL aplicada e validada no `oracle_tst` e na produção** (17/12/2026; `ddl-a/04` e `ddl-c/01_01` conferidos nas duas). **Falta** conferir a beta (se usa outra base) e a incorporação aos convergentes (§6) | ✅ teste · ✅ produção · ⏳ beta e incorporação |
@@ -471,6 +473,52 @@ Só mudaram duas coisas no que já existia, ambas previstas: (1) o **DANFE de no
 ### 9.5 Observação do método
 
 O primeiro "antes" estava errado: o `vendor` ligado por junction fazia o autoload do Composer carregar o `app/` do repositório atual, e a API devolvia os campos novos. Foi percebido por `pode_eventos_rtc` aparecer no "antes"; o `vendor` da cópia foi refeito com autoloader próprio (só os pacotes por junction) e **toda** a comparação das APIs foi repetida.
+
+## 10. Teste de leitura em **produção** (17/12/2026, depois do deploy)
+
+🔵 **Objetivo:** conferir, com os três projetos já publicados, que o que existia continua funcionando e que o novo funciona. **Só leitura e nada foi enviado à SEFAZ:** foram GETs com a sessão do Joabe no navegador (e uma sondagem sem token na ApiNFE). Não foram chamados manifestar, envio ou cancelamento de evento, nem qualquer rota que grave. As capturas de tela e os logs temporários foram apagados (continham dados reais).
+
+### 10.1 Publicação confirmada
+
+| Projeto | Como foi confirmado |
+|---|---|
+| **ApiNFE** (`apinfe.dpcnet.com.br`) | `GET /api/status` = 200. Sem token válido, a rota nova `GET /dfe/evento-rtc/nota/{chave}` responde 400 "An error while decoding token" (é a rota existindo, parada no JWT), igual a uma rota antiga; uma rota inexistente dá 405. Com a sessão real, a rota nova respondeu 200 com `error=1` "Sem permissao para eventos RTC. Solicite em Sefaz > Parametros." (leu a tabela de permissões com a DDL nova) e a rota antiga `GET /dfe/manifestar/pedidos` respondeu 200 |
+| **ApiDPC** | a listagem de NF-e já devolve `pode_eventos_rtc` e `eventos_rtc_ativo`, **ambos `false`**; existem as rotas `documentos/nfe-item/...` |
+| **DPC** | o Relatório Avançado de NF-e mostra o seletor **Nota \| Item** |
+
+> Isto **não** confirma que o `composer install` rodou com o `sped-nfe` fixado em `6996df84` (só se vê no servidor, em `composer.lock` ou `vendor`).
+
+### 10.2 O que já existia: funciona
+
+| Tela | Resultado em produção |
+|---|---|
+| Documentos NF-e | Recebidas (90 dias) 59.487 notas e Transporte 48.467, com 25 linhas por página; Emitidas, Citadas e Indefinidas vazias (a API confirma os mesmos totais). Botões, filtros e modais de Filtros e Colunas abrem e fecham normalmente |
+| CT-e | 135.600 documentos, 25 linhas, sem erro |
+| NFS-e | 8.645 documentos, 25 linhas, sem erro |
+| Gestão de NF-e (`/sefaz/documentos-fiscais`) | busca e indicadores 200 (10 linhas, 14 colunas) |
+| Detalhe de uma nota (resumo) | abre; detalhe 200; a DANFE responde a mensagem de sempre ("A SEFAZ ainda não disponibilizou o XML completo"); **sem** seção RTC e **sem** chamada RTC (esperado: usuário sem a permissão) |
+| Sefaz > Parâmetros | abre; lista de usuários normal |
+
+### 10.3 O que é novo: funciona
+
+| Item | Resultado |
+|---|---|
+| Relatório Avançado, visão **Nota** | igual à tela antiga: 59.487 notas |
+| Relatório Avançado, visão **Item** | `nfe-item/colunas`, `modelos`, `ultima-consulta` e `empresas` = 200; "Pré-visualizar busca" (30 dias, recebidas) = 200 em 13 s, 25 linhas e 19 colunas |
+| **DANFE** (via API, só gera o PDF) | nota clássica e nota **com IBS/CBS** (87 das 100 notas completas mais recentes já trazem o grupo): PDF válido de 1 página nas duas (FPDF 1.6; 16.883 e 16.431 bytes) |
+| **Permissão `EVENTO_RTC`** | aparece em Sefaz > Parâmetros ("Enviar eventos RTC do destinatário da NF-e (Reforma Tributária)"); para o usuário JOABE está "Não". Nenhuma chave foi alterada |
+
+**Estado da trava, conferido no banco de produção (só leitura, `dpcdb1`):** em `dpc_dfe_usuario_permissao` só existe `MANIFESTAR` (24 linhas) e **nenhuma** `EVENTO_RTC` (ninguém habilitado); `dpc_dfe_evento_rtc` tem **0 linhas**; `dfe_evento_rtc_ativo` = `N`; as 20 empresas estão com `status_evento_rtc` = `N`.
+
+### 10.4 O que **não** foi coberto
+
+- 🔴 **Layout da DANFE com IBS/CBS:** a leitura do texto do PDF não funcionou (conteúdo comprimido, 4 tentativas). A DANFE de uma nota com IBS/CBS ficou aberta no Chrome do Joabe para conferência visual; o resultado dessa conferência **não** foi registrado.
+- 🔴 **Seção RTC do detalhe da nota:** só aparece com a permissão `EVENTO_RTC`, que ninguém tem. Também não foram vistas as abas do detalhe com documento completo (a nota aberta era resumo).
+- 🔴 **Ações que gravam ou enviam:** salvar colunas ou modelos, manifestar, envio e cancelamento de evento RTC, ZIP, e-mail e exportações. **Envio real de evento só a partir de 11/01/2027, em homologação** (§8).
+- 🔴 **Antes × depois:** em produção não há "antes" para comparar; o critério foi o comportamento esperado (e a regressão da §9, feita em `oracle_tst`).
+- 🔴 **Contagem de colunas** (126 em NF-e, 29 em CT-e, 14 em NFS-e): uma a mais que as da §9.2 (125, 28 e 13). O script de hoje pode ter contado a coluna de seleção; **não foi investigado** e não vale como comparação.
+- 🔴 **ApiNFE:** versão do `sped-nfe` no servidor e o **primeiro ciclo do motor DFe** depois do deploy não foram acompanhados.
+- 🟡 **Desempenho:** a aba Recebidas (90 dias) levou cerca de 16 s para listar e a visão Item cerca de 13 s; sem base de comparação anterior ao deploy.
 
 ---
 
